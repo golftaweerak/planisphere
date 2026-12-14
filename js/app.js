@@ -3,17 +3,17 @@
 
   const ASSETS = {
     north: {
-      disc: './assets/star%20map%201.png',
-      scale: './assets/scale1.png',
-      mask: './assets/star%20map%20b%201.png',
+      disc: './assets/star-map-1.webp',
+      scale: './assets/scale-1.webp',
+      mask: './assets/star-map-b-1.webp',
       discAlt: 'แผ่นดาวซีกฟ้าเหนือพร้อมเส้นกลุ่มดาวและวงวันที่',
       label: 'ซีกฟ้าเหนือ',
       tip: 'คำแนะนำ: หันหน้าไปทางทิศเหนือ แล้วยกแผนที่ดาวขึ้นเทียบท้องฟ้า'
     },
     south: {
-      disc: './assets/star%20map%202.png',
-      scale: './assets/scale2.png',
-      mask: './assets/star%20map%20b%202.png',
+      disc: './assets/star-map-2.webp',
+      scale: './assets/scale-2.webp',
+      mask: './assets/star-map-b-2.webp',
       discAlt: 'แผ่นดาวซีกฟ้าใต้พร้อมเส้นกลุ่มดาวและวงวันที่',
       label: 'ซีกฟ้าใต้',
       tip: 'คำแนะนำ: หันหน้าไปทางทิศใต้ แล้วยกแผนที่ดาวขึ้นเทียบท้องฟ้า'
@@ -56,6 +56,8 @@
       root: document.documentElement,
       viewport: document.getElementById('planisphereViewport'),
       camera: document.getElementById('planisphereCamera'),
+      planisphereStage: document.getElementById('planisphereStage'),
+      stageLoader: document.getElementById('stageLoader'),
       starDiscLayer: document.getElementById('starDiscLayer'),
       starDiscImg: document.getElementById('starDiscImg'),
       coordinateGridLayer: document.getElementById('coordinateGridLayer'),
@@ -91,18 +93,88 @@
       gridToggleBtn: document.getElementById('gridToggleBtn')
     };
 
-    // Preload all 6 PNG layers for instant hemisphere switching
-    [
-      ASSETS.north.disc,
-      ASSETS.north.scale,
-      ASSETS.north.mask,
-      ASSETS.south.disc,
-      ASSETS.south.scale,
-      ASSETS.south.mask
-    ].forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
+    let loadToken = 0;
+    let secondaryPreloadStarted = false;
+
+    function waitForImageReady(img) {
+      if (img.complete && img.naturalWidth > 0) {
+        if (typeof img.decode === 'function') {
+          return img.decode().catch(() => {});
+        }
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        const done = () => {
+          img.removeEventListener('load', onLoad);
+          img.removeEventListener('error', done);
+          resolve();
+        };
+        const onLoad = () => {
+          if (typeof img.decode === 'function') {
+            img.decode().catch(() => {}).finally(done);
+          } else {
+            done();
+          }
+        };
+        img.addEventListener('load', onLoad, { once: true });
+        img.addEventListener('error', done, { once: true });
+      });
+    }
+
+    function scheduleSecondaryPreload() {
+      if (secondaryPreloadStarted) {
+        return;
+      }
+      secondaryPreloadStarted = true;
+      const runPreload = () => {
+        [ASSETS.south.disc, ASSETS.south.mask, ASSETS.south.scale].forEach((src) => {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = src;
+        });
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(runPreload, { timeout: 2000 });
+      } else {
+        window.setTimeout(runPreload, 800);
+      }
+    }
+
+    function syncStageLoadingState(onReady) {
+      const token = ++loadToken;
+      const coreReady =
+        els.starDiscImg.complete &&
+        els.starDiscImg.naturalWidth > 0 &&
+        els.horizonMaskImg.complete &&
+        els.horizonMaskImg.naturalWidth > 0;
+
+      if (coreReady) {
+        els.planisphereStage.classList.remove('is-loading');
+        els.stageLoader.classList.add('is-hidden');
+        if (typeof onReady === 'function') {
+          onReady();
+        }
+        return;
+      }
+
+      els.planisphereStage.classList.add('is-loading');
+      els.stageLoader.classList.remove('is-hidden');
+
+      Promise.all([
+        waitForImageReady(els.starDiscImg),
+        waitForImageReady(els.horizonMaskImg),
+        waitForImageReady(els.coordinateGridImg)
+      ]).then(() => {
+        if (token !== loadToken) {
+          return;
+        }
+        els.planisphereStage.classList.remove('is-loading');
+        els.stageLoader.classList.add('is-hidden');
+        if (typeof onReady === 'function') {
+          onReady();
+        }
+      });
+    }
 
     function getCurrentDayOfYear() {
       return astro.getDayOfYear(state.month, state.day);
@@ -216,6 +288,7 @@
 
       // Snap cleanly without spinning across hemispheres while keeping date & time
       syncTargetAngle(false);
+      syncStageLoadingState();
     }
 
     function stopTimelapse() {
@@ -419,6 +492,7 @@
     applyNightVision(state.nightVision);
     applyGridVisibility(state.showGrid);
     syncTargetAngle(false);
+    syncStageLoadingState(scheduleSecondaryPreload);
   }
 
   document.addEventListener('DOMContentLoaded', init);

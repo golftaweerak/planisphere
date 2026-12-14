@@ -324,10 +324,11 @@ button {
   transform-origin: 50% 50%;
   will-change: transform;
   z-index: 1;
+  transition: opacity 0.28s ease;
 }
 
 .star-disc-layer.is-animating {
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 
 .coordinate-grid-layer {
@@ -338,7 +339,7 @@ button {
   pointer-events: none;
   user-select: none;
   z-index: 2;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.24s ease;
 }
 
 .coordinate-grid-layer.is-hidden {
@@ -353,6 +354,58 @@ button {
   pointer-events: none;
   user-select: none;
   z-index: 3;
+  transition: opacity 0.28s ease;
+}
+
+.planisphere-stage.is-loading .star-disc-layer,
+.planisphere-stage.is-loading .coordinate-grid-layer,
+.planisphere-stage.is-loading .horizon-mask-layer {
+  opacity: 0;
+}
+
+.stage-loader {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: radial-gradient(circle, rgba(13, 19, 40, 0.92), rgba(5, 8, 20, 0.96));
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+  pointer-events: none;
+}
+
+[data-theme="night-vision"] .stage-loader {
+  background: radial-gradient(circle, rgba(28, 5, 5, 0.94), rgba(6, 1, 1, 0.98));
+}
+
+.stage-loader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.stage-loader-ring {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 3px solid var(--border-subtle);
+  border-top-color: var(--accent-primary);
+  animation: planisphere-spin 0.85s linear infinite;
+}
+
+.stage-loader-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+@keyframes planisphere-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 [data-hemisphere="north"] .horizon-mask-layer {
@@ -909,10 +962,17 @@ dialog.guide-dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .star-disc-layer,
   .star-disc-layer.is-animating,
   .coordinate-grid-layer,
+  .horizon-mask-layer,
+  .stage-loader,
   .btn,
   .seg-btn {
     transition: none;
+  }
+
+  .stage-loader-ring {
+    animation: none;
   }
 }

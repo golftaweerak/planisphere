@@ -6,6 +6,8 @@
   <title>แผนที่ดาวหมุนจำลอง — ประเทศไทย (15°N)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles/tokens.css">
   <link rel="stylesheet" href="./styles/main.css">
@@ -87,12 +89,16 @@
         aria-label="แผนที่ดาวหมุนจำลอง ใช้ลูกศรซ้ายขวาเพื่อหมุน หรือปุ่มบวกลบเพื่อซูม"
       >
         <div id="planisphereCamera" class="planisphere-camera">
-          <div id="planisphereStage" class="planisphere-stage">
+          <div id="planisphereStage" class="planisphere-stage is-loading">
             <div id="starDiscLayer" class="star-disc-layer">
               <img
                 id="starDiscImg"
                 class="planisphere-img"
-                src="./assets/star%20map%201.png"
+                src="./assets/star-map-1.webp"
+                width="2048"
+                height="2048"
+                fetchpriority="high"
+                decoding="async"
                 alt="แผ่นดาวซีกฟ้าเหนือพร้อมเส้นกลุ่มดาวและวงวันที่"
                 draggable="false"
               >
@@ -101,7 +107,10 @@
               <img
                 id="coordinateGridImg"
                 class="planisphere-img"
-                src="./assets/scale1.png"
+                src="./assets/scale-1.webp"
+                width="1919"
+                height="1919"
+                decoding="async"
                 alt=""
                 draggable="false"
               >
@@ -110,10 +119,18 @@
               <img
                 id="horizonMaskImg"
                 class="planisphere-img"
-                src="./assets/star%20map%20b%201.png"
+                src="./assets/star-map-b-1.webp"
+                width="1800"
+                height="1799"
+                fetchpriority="high"
+                decoding="async"
                 alt=""
                 draggable="false"
               >
+            </div>
+            <div id="stageLoader" class="stage-loader" role="status" aria-live="polite">
+              <div class="stage-loader-ring" aria-hidden="true"></div>
+              <span class="stage-loader-text">กำลังโหลดแผนที่ดาว...</span>
             </div>
           </div>
         </div>
