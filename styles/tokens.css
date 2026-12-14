@@ -1,0 +1,67 @@
+:root {
+  color-scheme: dark;
+
+  /* Space Backdrop & Surfaces */
+  --bg-space: #050814;
+  --bg-space-deep: #03050d;
+  --surface-glass: rgba(13, 19, 40, 0.78);
+  --surface-elevated: rgba(22, 32, 64, 0.88);
+  --surface-control: rgba(15, 23, 48, 0.92);
+  --border-subtle: rgba(148, 178, 255, 0.18);
+  --border-strong: rgba(148, 178, 255, 0.36);
+
+  /* Foreground & Semantic Accents */
+  --text-primary: #f1f5ff;
+  --text-secondary: #a8b7d8;
+  --text-muted: #7b8db5;
+  --accent-primary: #38bdf8;
+  --accent-primary-strong: #0ea5e9;
+  --accent-glow: rgba(56, 189, 248, 0.28);
+  --accent-gold: #fbbf24;
+  --danger: #f87171;
+  --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.55);
+
+  accent-color: var(--accent-primary);
+
+  /* Typography */
+  --font-sans: 'Noto Sans Thai', 'Sarabun', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace;
+
+  /* Spacing & Radii */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-pill: 9999px;
+
+  /* Z-index Layers */
+  --z-stage: 1;
+  --z-overlay: 10;
+  --z-header: 20;
+}
+
+[data-theme="night-vision"] {
+  --bg-space: #060101;
+  --bg-space-deep: #030000;
+  --surface-glass: rgba(24, 4, 4, 0.9);
+  --surface-elevated: rgba(38, 8, 8, 0.94);
+  --surface-control: rgba(28, 5, 5, 0.95);
+  --border-subtle: rgba(220, 38, 38, 0.35);
+  --border-strong: rgba(239, 68, 68, 0.58);
+
+  --text-primary: #ff5c5c;
+  --text-secondary: #c93b3b;
+  --text-muted: #9e2d2d;
+  --accent-primary: #ef4444;
+  --accent-primary-strong: #dc2626;
+  --accent-glow: rgba(239, 68, 68, 0.28);
+  --accent-gold: #dc2626;
+  --danger: #ef4444;
+  --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.75);
+}
