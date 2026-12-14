@@ -28,3 +28,5 @@ desktop.ini
 # Heavy source PNGs (web app serves optimized assets/*.webp)
 /*.png
 assets/*.png
+!assets/icon-192.png
+!assets/icon-512.png

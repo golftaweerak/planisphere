@@ -1,0 +1,32 @@
+{
+  "name": "แผนที่ดาวหมุนจำลอง — ประเทศไทย (15°N)",
+  "short_name": "แผนที่ดาว 15°N",
+  "description": "แผนที่ดาวหมุนจำลองแบบโต้ตอบได้จริงสำหรับประเทศไทย (ละติจูด 15 องศาเหนือ) ใช้งานได้แม้ออฟไลน์",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050814",
+  "theme_color": "#050814",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

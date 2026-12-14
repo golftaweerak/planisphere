@@ -1,0 +1,235 @@
+(function (root) {
+  'use strict';
+
+  const astro =
+    root.PlanisphereAstronomy ||
+    (typeof require === 'function' ? require('./astronomy.js') : null);
+
+  function circularMinutesDiff(hourA, hourB) {
+    const diffHours = Math.abs((((hourA - hourB) % 24) + 36) % 24 - 12);
+    return diffHours * 60;
+  }
+
+  function buildQuestions() {
+    const equinoxSunrise = astro.getSolarEvents(astro.getDayOfYear(3, 21)).sunrise;
+    const cruxMay1Peak = astro.normalizeHours24(12.4 - astro.getSunRightAscension(astro.getDayOfYear(5, 1)) + 12);
+    const vegaAug13Peak = astro.normalizeHours24(18.8 - astro.getSunRightAscension(astro.getDayOfYear(8, 13)) + 12);
+    const scorpiusJul15Peak = astro.normalizeHours24(16.9 - astro.getSunRightAscension(astro.getDayOfYear(7, 15)) + 12);
+
+    return [
+      {
+        id: 'orion-nov20-east',
+        type: 'rotate',
+        title: 'ภารกิจที่ 1: หมุนหาเวลาดูดาวนายพราน',
+        prompt: 'ตั้งวันที่เป็น 20 พฤศจิกายน (ซีกฟ้าเหนือ) แล้วหมุนแผนที่ดาวไปยังเวลา 20:00 น. เพื่อสังเกตกลุ่มดาวนายพรานขึ้นทางทิศตะวันออก',
+        hint: 'ลากแผ่นดาวซีกฟ้าเหนือให้ขีดวันที่ 20 พ.ย. ตรงกับเลข 20 บนขอบหน้ากาก',
+        setup: { year: 2026, month: 11, day: 20, hourDecimal: 14.0, hemisphere: 'north' },
+        target: { hemisphere: 'north', hourDecimal: 20.0, toleranceMinutes: 20 },
+        explanation: 'วันที่ 20 พฤศจิกายน เวลา 20:00 น. ขีดวันที่จะตรงกับสเกล 20:00 น. พอดี และจะเห็นกลุ่มดาวนายพรานกำลังขึ้นทางขอบฟ้าตะวันออก'
+      },
+      {
+        id: 'equinox-sunrise',
+        type: 'rotate',
+        title: 'ภารกิจที่ 2: หาเวลาดวงอาทิตย์ขึ้นวันวสันตวิษุวัต',
+        prompt: 'ในวันที่ 21 มีนาคม (ซีกฟ้าเหนือ) ให้หมุนแผ่นดาวไปยังเวลาที่เส้นสุริยะวิถีของวันที่ 21 มี.ค. ตัดกับขอบฟ้าทิศตะวันออก (ดวงอาทิตย์ขึ้น)',
+        hint: `สำหรับประเทศไทย (15°N) ดวงอาทิตย์ขึ้นราว ${astro.formatThaiTimeLabel(equinoxSunrise)} (ลองดูเส้นขอบฟ้าฝั่งตะวันออก 90°)`,
+        setup: { year: 2026, month: 3, day: 21, hourDecimal: 12.0, hemisphere: 'north' },
+        target: { hemisphere: 'north', hourDecimal: equinoxSunrise, toleranceMinutes: 30 },
+        explanation: `วันที่ 21 มีนาคม (15°N, 100.5°E) ดวงอาทิตย์ขึ้นเวลาประมาณ ${astro.formatThaiTimeLabel(equinoxSunrise)} ตรงทิศตะวันออกพอดี`
+      },
+      {
+        id: 'polaris-altitude',
+        type: 'choice',
+        title: 'คำถามที่ 3: ความสูงของดาวเหนือในประเทศไทย',
+        prompt: 'เมื่อใช้งานแผนที่ดาวสำหรับประเทศไทย (ละติจูด 15° เหนือ) ดาวเหนือจะอยู่สูงจากขอบฟ้าทิศเหนือประมาณกี่องศา?',
+        hint: 'สังเกตวงกลมสีแดงบนหน้ากากซีกฟ้าเหนือเทียบกับเส้นวงมุมเงย (scale)',
+        setup: { year: 2026, month: 12, day: 21, hourDecimal: 21.0, hemisphere: 'north' },
+        choices: ['ประมาณ 15 องศา', 'ประมาณ 45 องศา', 'ประมาณ 75 องศา', '90 องศา (เหนือศีรษะ)'],
+        correctIndex: 0,
+        explanation: 'มุมเงยของดาวเหนือจะเท่ากับละติจูดของผู้สังเกต ดังนั้นในประเทศไทย (~15°N) ดาวเหนืออยู่สูงจากขอบฟ้าทิศเหนือราว 15°'
+      },
+      {
+        id: 'crux-may1-culmination',
+        type: 'rotate',
+        title: 'ภารกิจที่ 4: หมุนหากลุ่มดาวกางเขนใต้กลางฟ้า',
+        prompt: 'สลับเป็นซีกฟ้าใต้ในวันที่ 1 พฤษภาคม แล้วหมุนแผ่นดาวหาช่วงเวลาที่กลุ่มดาวกางเขนใต้ (Crux) อยู่ใกล้เส้นเมริเดียนมากที่สุด',
+        hint: `สังเกตเส้นเมริเดียนกึ่งกลางท้องฟ้า กลุ่มดาวกางเขนใต้จะพาดผ่านราว ${astro.formatThaiTimeLabel(cruxMay1Peak)}`,
+        setup: { year: 2026, month: 5, day: 1, hourDecimal: 18.0, hemisphere: 'south' },
+        target: { hemisphere: 'south', hourDecimal: cruxMay1Peak, toleranceMinutes: 30 },
+        explanation: `วันที่ 1 พฤษภาคม กลุ่มดาวกางเขนใต้ขึ้นสูงสุดกลางฟ้าทิศใต้เวลาประมาณ ${astro.formatThaiTimeLabel(cruxMay1Peak)}`
+      },
+      {
+        id: 'meridian-direction',
+        type: 'choice',
+        title: 'คำถามที่ 5: การอ่านเส้นเมริเดียน',
+        prompt: 'บนแผ่นพิกัดโปร่งใส (ปุ่ม "เส้นพิกัด") เส้นตรงที่ลากผ่านกึ่งกลางหน้าต่างแผนที่ดาวเรียกว่าเส้นเมริเดียน โดยลากเชื่อมระหว่างทิศใด?',
+        hint: 'ลองเปิด "เส้นพิกัด" แล้วดูแนวเส้นตรงที่เขียนว่า "เส้นเมริเดียน"',
+        setup: { year: 2026, month: 6, day: 21, hourDecimal: 20.5, hemisphere: 'north' },
+        choices: [
+          'ทิศตะวันออก – ทิศตะวันตก',
+          'ทิศเหนือ – ทิศใต้ (ผ่านจุดเหนือศีรษะ)',
+          'ทิศตะวันออกเฉียงเหนือ – ตะวันตกเฉียงใต้',
+          'แนวเส้นศูนย์สูตรโลก'
+        ],
+        correctIndex: 1,
+        explanation: 'เส้นเมริเดียนท้องฟ้า (Celestial Meridian) ลากจากขอบฟ้าทิศเหนือ ผ่านจุดเหนือศีรษะ (Zenith) ไปยังขอบฟ้าทิศใต้'
+      },
+      {
+        id: 'vega-aug13-culmination',
+        type: 'rotate',
+        title: 'ภารกิจที่ 6: สามเหลี่ยมฤดูร้อนเดือนสิงหาคม',
+        prompt: 'ในวันที่ 13 สิงหาคม (ซีกฟ้าเหนือ) หมุนแผ่นดาวไปยังเวลาที่ดาวเวกา (กลุ่มดาวพิณ) อยู่ใกล้เส้นเมริเดียนมากที่สุด',
+        hint: `ดาวเวกา (RA ~18.8 ชม.) จะผ่านกลางฟ้าราว ${astro.formatThaiTimeLabel(vegaAug13Peak)}`,
+        setup: { year: 2026, month: 8, day: 13, hourDecimal: 19.0, hemisphere: 'north' },
+        target: { hemisphere: 'north', hourDecimal: vegaAug13Peak, toleranceMinutes: 30 },
+        explanation: `วันที่ 13 สิงหาคม ดาวเวกาในกลุ่มดาวพิณขึ้นสูงสุดใกล้จุดเหนือศีรษะเวลาประมาณ ${astro.formatThaiTimeLabel(vegaAug13Peak)}`
+      },
+      {
+        id: 'scorpius-jul15-south',
+        type: 'rotate',
+        title: 'ภารกิจที่ 7: ชมกลุ่มดาวแมงป่องซีกฟ้าใต้',
+        prompt: 'วันที่ 15 กรกฎาคม ให้ใช้ซีกฟ้าใต้แล้วหมุนแผนที่ดาวไปยังเวลาที่กลุ่มดาวแมงป่อง (ดาวแอนทาเรส) อยู่สูงสุดกลางฟ้า',
+        hint: `ลองหมุนให้กลุ่มดาวแมงป่องมาอยู่บนเส้นเมริเดียน (ราว ${astro.formatThaiTimeLabel(scorpiusJul15Peak)})`,
+        setup: { year: 2026, month: 7, day: 15, hourDecimal: 18.0, hemisphere: 'south' },
+        target: { hemisphere: 'south', hourDecimal: scorpiusJul15Peak, toleranceMinutes: 30 },
+        explanation: `กลางเดือนกรกฎาคม กลุ่มดาวแมงป่องอยู่สูงกลางฟ้าทิศใต้ช่วงหัวค่ำราว ${astro.formatThaiTimeLabel(scorpiusJul15Peak)}`
+      },
+      {
+        id: 'horizon-east-west',
+        type: 'choice',
+        title: 'คำถามที่ 8: การเคลื่อนที่ขึ้น-ตกของกลุ่มดาว',
+        prompt: 'เมื่อกดเล่นแอนิเมชัน (Time-lapse) เดินเวลาไปข้างหน้า กลุ่มดาวบนท้องฟ้าจะเคลื่อนที่อย่างไร?',
+        hint: 'ลองสังเกตขอบฟ้า 90° (ตะวันออก) และ 270° (ตะวันตก) เมื่อเวลาเพิ่มขึ้น',
+        setup: { year: 2026, month: 11, day: 20, hourDecimal: 20.0, hemisphere: 'north' },
+        choices: [
+          'ขึ้นทางทิศตะวันตก และตกทางทิศตะวันออก',
+          'ขึ้นทางทิศตะวันออก และตกทางทิศตะวันตก',
+          'หมุนวนรอบทิศใต้ตลอดเวลาในซีกฟ้าเหนือ',
+          'หยุดนิ่งไม่เปลี่ยนตำแหน่งตามเวลา'
+        ],
+        correctIndex: 1,
+        explanation: 'เนื่องจากการหมุนรอบตัวเองของโลกจากตะวันตกไปตะวันออก เราจึงเห็นดวงดาวและดวงอาทิตย์ขึ้นทางทิศตะวันออกและตกทางทิศตะวันตก'
+      }
+    ];
+  }
+
+  function createQuizEngine() {
+    const questions = buildQuestions();
+    let index = 0;
+    let score = 0;
+    let answered = 0;
+    let streak = 0;
+    let currentAnswered = false;
+
+    function getCurrentQuestion() {
+      return questions[index];
+    }
+
+    function checkRotateAnswer(state) {
+      const q = getCurrentQuestion();
+      if (!q || q.type !== 'rotate') {
+        return { correct: false, explanation: '' };
+      }
+
+      const hemiMatches = state.hemisphere === q.target.hemisphere;
+      const diffMinutes = circularMinutesDiff(state.hourDecimal, q.target.hourDecimal);
+      const timeMatches = diffMinutes <= q.target.toleranceMinutes;
+      const correct = hemiMatches && timeMatches;
+
+      if (!currentAnswered) {
+        currentAnswered = true;
+        answered += 1;
+        if (correct) {
+          score += 1;
+          streak += 1;
+        } else {
+          streak = 0;
+        }
+      }
+
+      let detail = q.explanation;
+      if (!hemiMatches) {
+        detail = `ซีกฟ้ายังไม่ตรง (โจทย์ต้องการ${q.target.hemisphere === 'north' ? 'ซีกฟ้าเหนือ' : 'ซีกฟ้าใต้'}) — ${q.explanation}`;
+      } else if (!timeMatches) {
+        detail = `คลาดเคลื่อนจากเวลาเป้าหมาย ${Math.round(diffMinutes)} นาที (เป้าหมายราว ${astro.formatThaiTimeLabel(q.target.hourDecimal)}) — ${q.explanation}`;
+      }
+
+      return {
+        correct,
+        diffMinutes,
+        explanation: detail
+      };
+    }
+
+    function checkChoiceAnswer(choiceIndex) {
+      const q = getCurrentQuestion();
+      if (!q || q.type !== 'choice') {
+        return { correct: false, explanation: '' };
+      }
+
+      const correct = choiceIndex === q.correctIndex;
+      if (!currentAnswered) {
+        currentAnswered = true;
+        answered += 1;
+        if (correct) {
+          score += 1;
+          streak += 1;
+        } else {
+          streak = 0;
+        }
+      }
+
+      return {
+        correct,
+        correctIndex: q.correctIndex,
+        explanation: q.explanation
+      };
+    }
+
+    function nextQuestion() {
+      index = (index + 1) % questions.length;
+      currentAnswered = false;
+      return getCurrentQuestion();
+    }
+
+    function reset() {
+      index = 0;
+      score = 0;
+      answered = 0;
+      streak = 0;
+      currentAnswered = false;
+      return getCurrentQuestion();
+    }
+
+    function getStats() {
+      return {
+        index,
+        total: questions.length,
+        score,
+        answered,
+        streak,
+        currentAnswered
+      };
+    }
+
+    return {
+      getCurrentQuestion,
+      checkRotateAnswer,
+      checkChoiceAnswer,
+      nextQuestion,
+      reset,
+      getStats
+    };
+  }
+
+  const api = {
+    buildQuestions,
+    createQuizEngine,
+    circularMinutesDiff
+  };
+
+  root.PlanisphereQuiz = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

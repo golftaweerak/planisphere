@@ -132,14 +132,196 @@
     return `${day} ${monthName} ${year + 543}`;
   }
 
+  const THAILAND_LAT = 15.0;
+  const THAILAND_LON = 100.5;
+  const THAILAND_TZ = 7;
+  const DEG_TO_RAD = Math.PI / 180;
+  const RAD_TO_DEG = 180 / Math.PI;
+
+  const ASTRONOMICAL_PRESETS = [
+    {
+      id: 'vernal-equinox',
+      label: 'วสันตวิษุวัต',
+      month: 3,
+      day: 21,
+      hourDecimal: 6 + 22 / 60,
+      hemisphere: 'north',
+      note: '21 มี.ค. 06:22 น. — ดวงอาทิตย์ขึ้นตรงทิศตะวันออก'
+    },
+    {
+      id: 'summer-solstice',
+      label: 'ครีษมายัน',
+      month: 6,
+      day: 21,
+      hourDecimal: 20.5,
+      hemisphere: 'north',
+      note: '21 มิ.ย. 20:30 น. — กลางวันยาวที่สุดในรอบปี'
+    },
+    {
+      id: 'autumn-equinox',
+      label: 'ศารทวิษุวัต',
+      month: 9,
+      day: 23,
+      hourDecimal: 18.25,
+      hemisphere: 'north',
+      note: '23 ก.ย. 18:15 น. — ดวงอาทิตย์ตกตรงทิศตะวันตก'
+    },
+    {
+      id: 'winter-solstice',
+      label: 'เหมายัน',
+      month: 12,
+      day: 21,
+      hourDecimal: 20.0,
+      hemisphere: 'south',
+      note: '21 ธ.ค. 20:00 น. — กลางคืนยาวที่สุด ดาวฤดูหนาวสว่างเด่น'
+    },
+    {
+      id: 'geminids',
+      label: 'ฝนดาวตกเจมินิดส์',
+      month: 12,
+      day: 14,
+      hourDecimal: 22.0,
+      hemisphere: 'north',
+      note: '14 ธ.ค. 22:00 น. — กลุ่มดาวคนคู่ขึ้นสูง'
+    },
+    {
+      id: 'perseids',
+      label: 'ฝนดาวตกเพอร์เซอิดส์',
+      month: 8,
+      day: 13,
+      hourDecimal: 2.0,
+      hemisphere: 'north',
+      note: '13 ส.ค. 02:00 น. — กลุ่มดาวเพอร์เซอุสสูงทางทิศตะวันออกเฉียงเหนือ'
+    }
+  ];
+
+  function getSunRightAscension(dayOfYear) {
+    return normalizeHours24(((dayOfYear - 80) / 365) * 24);
+  }
+
+  function getLocalSiderealTime(dayOfYear, hourDecimal) {
+    return normalizeHours24(getSunRightAscension(dayOfYear) + hourDecimal - 12);
+  }
+
+  function getSolarEvents(dayOfYear, latDeg = THAILAND_LAT, lonDeg = THAILAND_LON, tzHours = THAILAND_TZ) {
+    const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
+    const eqTimeMin =
+      229.18 *
+      (0.000075 +
+        0.001868 * Math.cos(gamma) -
+        0.032077 * Math.sin(gamma) -
+        0.014615 * Math.cos(2 * gamma) -
+        0.040849 * Math.sin(2 * gamma));
+
+    const declRad =
+      0.006918 -
+      0.399912 * Math.cos(gamma) +
+      0.070257 * Math.sin(gamma) -
+      0.006758 * Math.cos(2 * gamma) +
+      0.000907 * Math.sin(2 * gamma) -
+      0.002697 * Math.cos(3 * gamma) +
+      0.00148 * Math.sin(3 * gamma);
+
+    const solarNoonMin = 720 - 4 * lonDeg - eqTimeMin + tzHours * 60;
+    const solarNoon = normalizeHours24(solarNoonMin / 60);
+    const latRad = latDeg * DEG_TO_RAD;
+
+    function halfSpanForAltitude(altDeg) {
+      const zenithRad = (90 - altDeg) * DEG_TO_RAD;
+      const rawCos =
+        Math.cos(zenithRad) / (Math.cos(latRad) * Math.cos(declRad)) -
+        Math.tan(latRad) * Math.tan(declRad);
+      const clampedCos = Math.max(-1, Math.min(1, rawCos));
+      return (Math.acos(clampedCos) * RAD_TO_DEG) / 15;
+    }
+
+    const horizonSpan = halfSpanForAltitude(-0.833);
+    const astroSpan = halfSpanForAltitude(-18);
+
+    return {
+      solarNoon,
+      sunrise: normalizeHours24(solarNoon - horizonSpan),
+      sunset: normalizeHours24(solarNoon + horizonSpan),
+      astronomicalDawn: normalizeHours24(solarNoon - astroSpan),
+      astronomicalDusk: normalizeHours24(solarNoon + astroSpan)
+    };
+  }
+
+  function parseSkyParams(searchString) {
+    const result = {};
+    if (!searchString) {
+      return result;
+    }
+    const params = new URLSearchParams(searchString.startsWith('?') ? searchString.slice(1) : searchString);
+
+    const dateStr = params.get('date');
+    if (dateStr) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+      if (m) {
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const d = Number(m[3]);
+        const dt = new Date(Date.UTC(y, mo - 1, d));
+        if (
+          y >= 1900 &&
+          y <= 2200 &&
+          dt.getUTCFullYear() === y &&
+          dt.getUTCMonth() + 1 === mo &&
+          dt.getUTCDate() === d
+        ) {
+          result.year = y;
+          result.month = mo;
+          result.day = d;
+        }
+      }
+    }
+
+    const timeStr = params.get('time');
+    if (timeStr) {
+      const t = /^(\d{1,2}):(\d{2})$/.exec(timeStr.trim());
+      if (t) {
+        const hh = Number(t[1]);
+        const mm = Number(t[2]);
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+          result.hourDecimal = hh + mm / 60;
+        }
+      }
+    }
+
+    const hemi = params.get('hemi');
+    if (hemi === 'north' || hemi === 'south') {
+      result.hemisphere = hemi;
+    }
+
+    const grid = params.get('grid');
+    if (grid === '0' || grid === '1') {
+      result.showGrid = grid === '1';
+    }
+
+    return result;
+  }
+
+  function serializeSkyParams(stateObj) {
+    const params = new URLSearchParams();
+    params.set('date', formatISODate(stateObj.year, stateObj.month, stateObj.day));
+    params.set('time', formatTimeHHMM(stateObj.hourDecimal));
+    params.set('hemi', stateObj.hemisphere === 'south' ? 'south' : 'north');
+    params.set('grid', stateObj.showGrid ? '1' : '0');
+    return `?${params.toString()}`;
+  }
+
   function formatISODate(year, month, day) {
     return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   }
 
   const api = {
+    THAILAND_LAT,
+    THAILAND_LON,
+    THAILAND_TZ,
     DAYS_IN_MONTH,
     THAI_MONTHS,
     THAI_MONTHS_SHORT,
+    ASTRONOMICAL_PRESETS,
     normalizeAngle360,
     normalizeHours24,
     shortestAngleDelta,
@@ -150,6 +332,11 @@
     hourFromAngle,
     deltaHoursFromDeltaAngle,
     stepDateTime,
+    getSunRightAscension,
+    getLocalSiderealTime,
+    getSolarEvents,
+    parseSkyParams,
+    serializeSkyParams,
     formatTimeHHMM,
     formatThaiTimeLabel,
     formatThaiDateLabel,

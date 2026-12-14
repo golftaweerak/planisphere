@@ -44,6 +44,10 @@
   --z-stage: 1;
   --z-overlay: 10;
   --z-header: 20;
+  --z-toast: 40;
+
+  /* Field Dimmer */
+  --screen-brightness: 1;
 }
 
 [data-theme="night-vision"] {

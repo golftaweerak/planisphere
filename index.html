@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050814">
   <title>แผนที่ดาวหมุนจำลอง — ประเทศไทย (15°N)</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
@@ -54,6 +58,34 @@
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
         </svg>
         <span class="btn-label-hide-sm">โหมดไฟฉายสีแดง</span>
+      </button>
+
+      <button
+        type="button"
+        id="fullscreenBtn"
+        class="btn btn-compact"
+        aria-pressed="false"
+        title="เปิด/ปิดโหมดเต็มจอ"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+        <span class="btn-label-hide-sm">เต็มจอ</span>
+      </button>
+
+      <button
+        type="button"
+        id="shareLinkBtn"
+        class="btn btn-compact"
+        title="คัดลอกลิงก์พร้อมวันและเวลาปัจจุบัน"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.82 3.98"></path>
+        </svg>
+        <span class="btn-label-hide-sm">แชร์ลิงก์</span>
       </button>
 
       <button
@@ -215,131 +247,284 @@
       </p>
     </section>
 
-    <aside class="control-panel" aria-label="แผงควบคุมวัน เวลา และซีกฟ้า">
-      <!-- Hemisphere Switcher -->
-      <section class="panel-card">
-        <h2 class="panel-heading">เลือกซีกฟ้า (Hemisphere)</h2>
-        <div class="segmented-control" role="group" aria-label="สลับซีกฟ้า">
-          <button
-            type="button"
-            id="hemiNorthBtn"
-            class="seg-btn"
-            aria-pressed="true"
-          >
-            ซีกฟ้าเหนือ (N)
-          </button>
-          <button
-            type="button"
-            id="hemiSouthBtn"
-            class="seg-btn"
-            aria-pressed="false"
-          >
-            ซีกฟ้าใต้ (S)
-          </button>
-        </div>
-        <p id="hemisphereTip" class="panel-subnote">
-          คำแนะนำ: หันหน้าไปทางทิศเหนือ แล้วยกแผนที่ดาวขึ้นเทียบท้องฟ้า
-        </p>
-      </section>
+    <aside class="control-panel" aria-label="แผงควบคุมแผนที่ดาวและเครื่องมือเสริม">
+      <div class="panel-tabs" role="tablist" aria-label="หมวดหมู่เครื่องมือ">
+        <button type="button" role="tab" id="tabControl" class="panel-tab" aria-selected="true" aria-controls="panelControl">
+          ควบคุม
+        </button>
+        <button type="button" role="tab" id="tabConstellations" class="panel-tab" aria-selected="false" aria-controls="panelConstellations">
+          กลุ่มดาว
+        </button>
+        <button type="button" role="tab" id="tabQuiz" class="panel-tab" aria-selected="false" aria-controls="panelQuiz">
+          แบบฝึกหัด
+        </button>
+        <button type="button" role="tab" id="tabField" class="panel-tab" aria-selected="false" aria-controls="panelField">
+          ภาคสนาม
+        </button>
+      </div>
 
-      <!-- Date & Time Sync -->
-      <section class="panel-card">
-        <div class="panel-heading">
-          <span>วันและเวลา (Date &amp; Time)</span>
-          <button type="button" id="nowBtn" class="btn btn-compact btn-primary">
-            เวลาปัจจุบัน
-          </button>
-        </div>
+      <!-- TAB 1: Control -->
+      <div id="panelControl" class="tab-panel" role="tabpanel" aria-labelledby="tabControl">
+        <!-- Hemisphere Switcher -->
+        <section class="panel-card">
+          <h2 class="panel-heading">เลือกซีกฟ้า (Hemisphere)</h2>
+          <div class="segmented-control" role="group" aria-label="สลับซีกฟ้า">
+            <button
+              type="button"
+              id="hemiNorthBtn"
+              class="seg-btn"
+              aria-pressed="true"
+            >
+              ซีกฟ้าเหนือ (N)
+            </button>
+            <button
+              type="button"
+              id="hemiSouthBtn"
+              class="seg-btn"
+              aria-pressed="false"
+            >
+              ซีกฟ้าใต้ (S)
+            </button>
+          </div>
+          <p id="hemisphereTip" class="panel-subnote">
+            คำแนะนำ: หันหน้าไปทางทิศเหนือ แล้วยกแผนที่ดาวขึ้นเทียบท้องฟ้า
+          </p>
+        </section>
 
-        <div class="field-grid">
+        <!-- Date & Time Sync -->
+        <section class="panel-card">
+          <div class="panel-heading">
+            <span>วันและเวลา (Date &amp; Time)</span>
+            <div class="inline-btn-group">
+              <button type="button" id="liveModeBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false" title="อัปเดตตำแหน่งดาวตามเวลาจริงอัตโนมัติ">
+                ตามเวลาจริง
+              </button>
+              <button type="button" id="nowBtn" class="btn btn-compact btn-primary">
+                เวลาปัจจุบัน
+              </button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-group">
+              <label class="field-label" for="dateInput">วันที่ (ค.ศ.)</label>
+              <input type="date" id="dateInput" class="text-input">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="timeInput">เวลา (24 ชม.)</label>
+              <input type="time" id="timeInput" class="text-input" step="60">
+            </div>
+          </div>
+
+          <div class="datetime-actions">
+            <span class="field-label">วันที่ไทย:</span>
+            <span id="thaiDateReadout" class="thai-date-readout">--</span>
+          </div>
+
+          <!-- Solar Ephemeris & Quick Sky Shortcuts -->
+          <div class="solar-strip" aria-label="เวลาดวงอาทิตย์และฟ้ามืดสนิทสำหรับ 15°N">
+            <div class="solar-chip">
+              <span class="solar-chip-label">อาทิตย์ขึ้น</span>
+              <span id="solarSunriseReadout" class="solar-chip-time">--:--</span>
+            </div>
+            <div class="solar-chip">
+              <span class="solar-chip-label">อาทิตย์ตก</span>
+              <span id="solarSunsetReadout" class="solar-chip-time">--:--</span>
+            </div>
+            <div class="solar-chip">
+              <span class="solar-chip-label">ฟ้ามืดสนิท</span>
+              <span id="solarDuskReadout" class="solar-chip-time">--:--</span>
+            </div>
+          </div>
+
+          <div class="sky-shortcuts" role="group" aria-label="ปุ่มลัดช่วงเวลาดูดาว">
+            <button type="button" id="shortcutDuskBtn" class="shortcut-btn">พลบค่ำ</button>
+            <button type="button" id="shortcutMidnightBtn" class="shortcut-btn">เที่ยงคืน</button>
+            <button type="button" id="shortcutDawnBtn" class="shortcut-btn">ก่อนรุ่งสาง</button>
+          </div>
+
+          <div class="slider-wrap">
+            <div class="slider-header">
+              <label for="timeSlider">เลื่อนเวลา (00:00 - 24:00 น.)</label>
+              <span id="sliderTimeBadge" class="slider-value-badge">--:-- น.</span>
+            </div>
+            <input
+              type="range"
+              id="timeSlider"
+              class="time-slider"
+              min="0"
+              max="1440"
+              step="1"
+              value="720"
+              aria-valuetext="12:00 น."
+            >
+            <div class="slider-ticks" aria-hidden="true">
+              <span>00:00</span>
+              <span>06:00</span>
+              <span>12:00</span>
+              <span>18:00</span>
+              <span>24:00</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Time-lapse Animation -->
+        <section class="panel-card">
+          <h2 class="panel-heading">
+            <span>จำลองการหมุนท้องฟ้า (Time-lapse)</span>
+          </h2>
+
+          <div class="timelapse-row">
+            <button type="button" id="playPauseBtn" class="btn btn-primary timelapse-play-btn" aria-pressed="false">
+              <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+              <span id="playPauseLabel">เล่นแอนิเมชัน</span>
+            </button>
+          </div>
+
           <div class="field-group">
-            <label class="field-label" for="dateInput">วันที่ (ค.ศ.)</label>
-            <input type="date" id="dateInput" class="text-input">
+            <span class="field-label">ความเร็วจำลอง</span>
+            <div class="speed-pills" role="group" aria-label="ความเร็วแอนิเมชัน">
+              <button type="button" class="speed-pill" data-speed="0.25" aria-pressed="false">15 น./วิ</button>
+              <button type="button" class="speed-pill" data-speed="1" aria-pressed="true">1 ชม./วิ</button>
+              <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2 ชม./วิ</button>
+              <button type="button" class="speed-pill" data-speed="4" aria-pressed="false">4 ชม./วิ</button>
+            </div>
           </div>
+        </section>
+
+        <!-- Astronomical Event Presets -->
+        <section class="panel-card">
+          <h2 class="panel-heading">วันสำคัญทางดาราศาสตร์</h2>
+          <div id="presetGrid" class="preset-grid" role="group" aria-label="เลือกวันสำคัญทางดาราศาสตร์"></div>
+        </section>
+
+        <!-- Calibration Metrics -->
+        <section class="panel-card">
+          <h2 class="panel-heading">ข้อมูลการปรับเทียบ</h2>
+          <div class="calibration-grid">
+            <div class="metric-box">
+              <span class="metric-label">ลำดับวันในรอบปี</span>
+              <span id="dayOfYearReadout" class="metric-value">-- / 365</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">มุมหมุนแผ่นดาว</span>
+              <span id="angleMetricReadout" class="metric-value">0.0°</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">เวลาดาราคติ (LST)</span>
+              <span id="lstMetricReadout" class="metric-value">--:--</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: Constellations Finder -->
+      <div id="panelConstellations" class="tab-panel" role="tabpanel" aria-labelledby="tabConstellations" hidden>
+        <section class="panel-card">
+          <h2 class="panel-heading">ค้นหากลุ่มดาวเด่น (15°N)</h2>
           <div class="field-group">
-            <label class="field-label" for="timeInput">เวลา (24 ชม.)</label>
-            <input type="time" id="timeInput" class="text-input" step="60">
+            <label class="field-label" for="constellationSearch">ค้นหาชื่อกลุ่มดาวหรือดาวฤกษ์</label>
+            <input type="search" id="constellationSearch" class="text-input" placeholder="เช่น นายพราน, กางเขนใต้, เวกา...">
           </div>
-        </div>
-
-        <div class="datetime-actions">
-          <span class="field-label">วันที่ไทย:</span>
-          <span id="thaiDateReadout" class="thai-date-readout">--</span>
-        </div>
-
-        <div class="slider-wrap">
-          <div class="slider-header">
-            <label for="timeSlider">เลื่อนเวลา (00:00 - 24:00 น.)</label>
-            <span id="sliderTimeBadge" class="slider-value-badge">--:-- น.</span>
+          <div class="filter-pills" role="group" aria-label="ตัวกรองกลุ่มดาว">
+            <button type="button" class="filter-pill" data-filter="all" aria-pressed="true">ทั้งหมด</button>
+            <button type="button" class="filter-pill" data-filter="visible" aria-pressed="false">เห็นตอนนี้</button>
+            <button type="button" class="filter-pill" data-filter="north" aria-pressed="false">ซีกเหนือ</button>
+            <button type="button" class="filter-pill" data-filter="south" aria-pressed="false">ซีกใต้</button>
           </div>
-          <input
-            type="range"
-            id="timeSlider"
-            class="time-slider"
-            min="0"
-            max="1440"
-            step="1"
-            value="720"
-            aria-valuetext="12:00 น."
-          >
-          <div class="slider-ticks" aria-hidden="true">
-            <span>00:00</span>
-            <span>06:00</span>
-            <span>12:00</span>
-            <span>18:00</span>
-            <span>24:00</span>
+          <div id="constellationList" class="constellation-list"></div>
+        </section>
+      </div>
+
+      <!-- TAB 3: Interactive Quiz -->
+      <div id="panelQuiz" class="tab-panel" role="tabpanel" aria-labelledby="tabQuiz" hidden>
+        <section class="panel-card">
+          <h2 class="panel-heading">แบบฝึกหัดอ่านแผนที่ดาว</h2>
+          <div class="quiz-stats-bar">
+            <div class="quiz-stat-group">
+              <span id="quizScoreReadout">คะแนน: 0 / 0</span>
+              <span id="quizStreakReadout">ต่อเนื่อง: 0</span>
+            </div>
+            <button type="button" id="quizResetBtn" class="btn btn-compact">เริ่มใหม่</button>
           </div>
-        </div>
-      </section>
 
-      <!-- Time-lapse Animation -->
-      <section class="panel-card">
-        <h2 class="panel-heading">
-          <span>จำลองการหมุนท้องฟ้า (Time-lapse)</span>
-        </h2>
+          <div id="quizQuestionCard" class="quiz-card">
+            <h3 id="quizTitle" class="quiz-q-title">--</h3>
+            <p id="quizPrompt" class="quiz-q-prompt">--</p>
+            <p id="quizHint" class="quiz-q-hint"></p>
+            <div id="quizChoices" class="quiz-choices"></div>
+            <div id="quizFeedback" class="quiz-feedback" hidden></div>
+            <div class="quiz-actions">
+              <button type="button" id="quizCheckRotateBtn" class="btn btn-primary" hidden>ตรวจมุมหมุน</button>
+              <button type="button" id="quizNextBtn" class="btn">ข้อถัดไป</button>
+            </div>
+          </div>
+        </section>
+      </div>
 
-        <div class="timelapse-row">
-          <button type="button" id="playPauseBtn" class="btn btn-primary timelapse-play-btn" aria-pressed="false">
-            <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M8 5v14l11-7z"></path>
-            </svg>
-            <span id="playPauseLabel">เล่นแอนิเมชัน</span>
+      <!-- TAB 4: Field Stargazing Tools & PWA -->
+      <div id="panelField" class="tab-panel" role="tabpanel" aria-labelledby="tabField" hidden>
+        <section class="panel-card">
+          <h2 class="panel-heading">เครื่องมือดูดาวภาคสนาม</h2>
+
+          <div class="field-toggle-row">
+            <div class="field-group">
+              <span class="field-label">โหมดไฟฉายสีแดง</span>
+              <span class="panel-subnote">ลดแสงสีฟ้า ถนอมสายตาในที่มืด</span>
+            </div>
+            <button type="button" id="fieldNightVisionBtn" class="btn btn-compact btn-toggle" aria-pressed="false">
+              ปิดอยู่
+            </button>
+          </div>
+
+          <div class="slider-wrap">
+            <div class="slider-header">
+              <label for="dimmerSlider">หรี่ความสว่างหน้าจอ (Dimmer)</label>
+              <span id="dimmerBadge" class="slider-value-badge">100%</span>
+            </div>
+            <input
+              type="range"
+              id="dimmerSlider"
+              class="time-slider"
+              min="20"
+              max="100"
+              step="5"
+              value="100"
+              aria-valuetext="100%"
+            >
+          </div>
+
+          <div class="field-toggle-row">
+            <div class="field-group">
+              <span class="field-label">หน้าจอเต็ม (Fullscreen)</span>
+              <span class="panel-subnote">ขยายพื้นที่แผนที่ดาวเต็มหน้าจอ</span>
+            </div>
+            <button type="button" id="fieldFullscreenBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false">
+              เปิดเต็มจอ
+            </button>
+          </div>
+
+          <div class="field-toggle-row">
+            <div class="field-group">
+              <span class="field-label">กันหน้าจอดับ (Wake Lock)</span>
+              <span id="wakeLockNote" class="panel-subnote">เปิดค้างหน้าจอไว้ระหว่างดูดาว</span>
+            </div>
+            <button type="button" id="wakeLockBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false">
+              ปิดอยู่
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <h2 class="panel-heading">แอปออฟไลน์ (PWA)</h2>
+          <p id="pwaStatusText" class="panel-subnote">กำลังตรวจสอบสถานะโหมดออฟไลน์...</p>
+          <button type="button" id="installAppBtn" class="btn btn-primary" hidden>
+            ติดตั้งแอปลงอุปกรณ์
           </button>
-        </div>
-
-        <div class="field-group">
-          <span class="field-label">ความเร็วจำลอง</span>
-          <div class="speed-pills" role="group" aria-label="ความเร็วแอนิเมชัน">
-            <button type="button" class="speed-pill" data-speed="0.25" aria-pressed="false">15 น./วิ</button>
-            <button type="button" class="speed-pill" data-speed="1" aria-pressed="true">1 ชม./วิ</button>
-            <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2 ชม./วิ</button>
-            <button type="button" class="speed-pill" data-speed="4" aria-pressed="false">4 ชม./วิ</button>
-          </div>
-        </div>
-
-        <p class="panel-subnote">
-          จำลองการขึ้นทางทิศตะวันออกและตกทางทิศตะวันตกของกลุ่มดาวอย่างต่อเนื่อง
-        </p>
-      </section>
-
-      <!-- Calibration Metrics -->
-      <section class="panel-card">
-        <h2 class="panel-heading">ข้อมูลการปรับเทียบ</h2>
-        <div class="calibration-grid">
-          <div class="metric-box">
-            <span class="metric-label">ลำดับวันในรอบปี</span>
-            <span id="dayOfYearReadout" class="metric-value">-- / 365</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">มุมหมุนแผ่นดาว</span>
-            <span id="angleMetricReadout" class="metric-value">0.0°</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-label">ตำแหน่งอ้างอิง</span>
-            <span class="metric-value">15°N ไทย</span>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </aside>
   </main>
 
@@ -397,7 +582,11 @@
     </div>
   </dialog>
 
+  <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
+
   <script defer src="./js/astronomy.js"></script>
+  <script defer src="./js/constellations.js"></script>
+  <script defer src="./js/quiz.js"></script>
   <script defer src="./js/viewport.js"></script>
   <script defer src="./js/app.js"></script>
 </body>
