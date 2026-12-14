@@ -13,8 +13,8 @@
   function buildQuestions() {
     const equinoxSunrise = astro.getSolarEvents(astro.getDayOfYear(3, 21)).sunrise;
     const cruxMay1Peak = astro.normalizeHours24(12.4 - astro.getSunRightAscension(astro.getDayOfYear(5, 1)) + 12);
-    const vegaAug13Peak = astro.normalizeHours24(18.8 - astro.getSunRightAscension(astro.getDayOfYear(8, 13)) + 12);
-    const scorpiusJul15Peak = astro.normalizeHours24(16.9 - astro.getSunRightAscension(astro.getDayOfYear(7, 15)) + 12);
+    const vegaAug13Peak = astro.normalizeHours24(18.62 - astro.getSunRightAscension(astro.getDayOfYear(8, 13)) + 12);
+    const antaresJul15Peak = astro.normalizeHours24(16.49 - astro.getSunRightAscension(astro.getDayOfYear(7, 15)) + 12);
 
     return [
       {
@@ -32,17 +32,17 @@
         type: 'rotate',
         title: 'ภารกิจที่ 2: หาเวลาดวงอาทิตย์ขึ้นวันวสันตวิษุวัต',
         prompt: 'ในวันที่ 21 มีนาคม (ซีกฟ้าเหนือ) ให้หมุนแผ่นดาวไปยังเวลาที่เส้นสุริยะวิถีของวันที่ 21 มี.ค. ตัดกับขอบฟ้าทิศตะวันออก (ดวงอาทิตย์ขึ้น)',
-        hint: `สำหรับประเทศไทย (15°N) ดวงอาทิตย์ขึ้นราว ${astro.formatThaiTimeLabel(equinoxSunrise)} (ลองดูเส้นขอบฟ้าฝั่งตะวันออก 90°)`,
+        hint: `บนแผ่นแผนที่ดาวเส้นสุริยะวิถีจะตัดขอบฟ้าตะวันออก (90°) ราว 06:00 น. (เวลามาตรฐานไทยราว ${astro.formatThaiTimeLabel(equinoxSunrise)})`,
         setup: { year: 2026, month: 3, day: 21, hourDecimal: 12.0, hemisphere: 'north' },
-        target: { hemisphere: 'north', hourDecimal: equinoxSunrise, toleranceMinutes: 30 },
-        explanation: `วันที่ 21 มีนาคม (15°N, 100.5°E) ดวงอาทิตย์ขึ้นเวลาประมาณ ${astro.formatThaiTimeLabel(equinoxSunrise)} ตรงทิศตะวันออกพอดี`
+        target: { hemisphere: 'north', hourDecimal: equinoxSunrise, toleranceMinutes: 40 },
+        explanation: `วันที่ 21 มีนาคม เส้นสุริยะวิถีตัดขอบฟ้าตะวันออกราว 06:00 น. (เวลามาตรฐานประเทศไทย 100.5°E คือ ${astro.formatThaiTimeLabel(equinoxSunrise)})`
       },
       {
         id: 'polaris-altitude',
         type: 'choice',
         title: 'คำถามที่ 3: ความสูงของดาวเหนือในประเทศไทย',
         prompt: 'เมื่อใช้งานแผนที่ดาวสำหรับประเทศไทย (ละติจูด 15° เหนือ) ดาวเหนือจะอยู่สูงจากขอบฟ้าทิศเหนือประมาณกี่องศา?',
-        hint: 'สังเกตวงกลมสีแดงบนหน้ากากซีกฟ้าเหนือเทียบกับเส้นวงมุมเงย (scale)',
+        hint: 'ลองเปิด "เส้นพิกัด" แล้วเทียบตำแหน่งวงกลมสีแดงบนหน้ากากซีกฟ้าเหนือกับวงมุมเงย 15°',
         setup: { year: 2026, month: 12, day: 21, hourDecimal: 21.0, hemisphere: 'north' },
         choices: ['ประมาณ 15 องศา', 'ประมาณ 45 องศา', 'ประมาณ 75 องศา', '90 องศา (เหนือศีรษะ)'],
         correctIndex: 0,
@@ -52,8 +52,8 @@
         id: 'crux-may1-culmination',
         type: 'rotate',
         title: 'ภารกิจที่ 4: หมุนหากลุ่มดาวกางเขนใต้กลางฟ้า',
-        prompt: 'สลับเป็นซีกฟ้าใต้ในวันที่ 1 พฤษภาคม แล้วหมุนแผ่นดาวหาช่วงเวลาที่กลุ่มดาวกางเขนใต้ (Crux) อยู่ใกล้เส้นเมริเดียนมากที่สุด',
-        hint: `สังเกตเส้นเมริเดียนกึ่งกลางท้องฟ้า กลุ่มดาวกางเขนใต้จะพาดผ่านราว ${astro.formatThaiTimeLabel(cruxMay1Peak)}`,
+        prompt: 'ในวันที่ 1 พฤษภาคม (ซีกฟ้าใต้) ให้หมุนแผ่นดาวหาช่วงเวลาที่กลุ่มดาวกางเขนใต้ (Crux) อยู่ใกล้เส้นเมริเดียนมากที่สุด',
+        hint: 'เปิด "เส้นพิกัด" เพื่อดูแนวเส้นเมริเดียนกึ่งกลางท้องฟ้า แล้วหมุนให้กลุ่มดาวกางเขนใต้มาพาดบนเส้นตรงนั้น',
         setup: { year: 2026, month: 5, day: 1, hourDecimal: 18.0, hemisphere: 'south' },
         target: { hemisphere: 'south', hourDecimal: cruxMay1Peak, toleranceMinutes: 30 },
         explanation: `วันที่ 1 พฤษภาคม กลุ่มดาวกางเขนใต้ขึ้นสูงสุดกลางฟ้าทิศใต้เวลาประมาณ ${astro.formatThaiTimeLabel(cruxMay1Peak)}`
@@ -79,8 +79,8 @@
         type: 'rotate',
         title: 'ภารกิจที่ 6: สามเหลี่ยมฤดูร้อนเดือนสิงหาคม',
         prompt: 'ในวันที่ 13 สิงหาคม (ซีกฟ้าเหนือ) หมุนแผ่นดาวไปยังเวลาที่ดาวเวกา (กลุ่มดาวพิณ) อยู่ใกล้เส้นเมริเดียนมากที่สุด',
-        hint: `ดาวเวกา (RA ~18.8 ชม.) จะผ่านกลางฟ้าราว ${astro.formatThaiTimeLabel(vegaAug13Peak)}`,
-        setup: { year: 2026, month: 8, day: 13, hourDecimal: 19.0, hemisphere: 'north' },
+        hint: 'หาดาวเวกา (ดาวดวงสว่างใหญ่ในกลุ่มดาวพิณ) แล้วหมุนมาให้ตรงแนวเส้นเมริเดียนด้านบน',
+        setup: { year: 2026, month: 8, day: 13, hourDecimal: 18.0, hemisphere: 'north' },
         target: { hemisphere: 'north', hourDecimal: vegaAug13Peak, toleranceMinutes: 30 },
         explanation: `วันที่ 13 สิงหาคม ดาวเวกาในกลุ่มดาวพิณขึ้นสูงสุดใกล้จุดเหนือศีรษะเวลาประมาณ ${astro.formatThaiTimeLabel(vegaAug13Peak)}`
       },
@@ -88,11 +88,11 @@
         id: 'scorpius-jul15-south',
         type: 'rotate',
         title: 'ภารกิจที่ 7: ชมกลุ่มดาวแมงป่องซีกฟ้าใต้',
-        prompt: 'วันที่ 15 กรกฎาคม ให้ใช้ซีกฟ้าใต้แล้วหมุนแผนที่ดาวไปยังเวลาที่กลุ่มดาวแมงป่อง (ดาวแอนทาเรส) อยู่สูงสุดกลางฟ้า',
-        hint: `ลองหมุนให้กลุ่มดาวแมงป่องมาอยู่บนเส้นเมริเดียน (ราว ${astro.formatThaiTimeLabel(scorpiusJul15Peak)})`,
-        setup: { year: 2026, month: 7, day: 15, hourDecimal: 18.0, hemisphere: 'south' },
-        target: { hemisphere: 'south', hourDecimal: scorpiusJul15Peak, toleranceMinutes: 30 },
-        explanation: `กลางเดือนกรกฎาคม กลุ่มดาวแมงป่องอยู่สูงกลางฟ้าทิศใต้ช่วงหัวค่ำราว ${astro.formatThaiTimeLabel(scorpiusJul15Peak)}`
+        prompt: 'วันที่ 15 กรกฎาคม (ซีกฟ้าใต้) หมุนแผนที่ดาวไปยังเวลาที่กลุ่มดาวแมงป่อง (ดาวแอนทาเรส) อยู่สูงสุดกลางฟ้า',
+        hint: 'หาแนวรูปตะขอแมงป่องและดาวแอนทาเรส แล้วหมุนให้มาพาดแนวเส้นเมริเดียนกึ่งกลาง',
+        setup: { year: 2026, month: 7, day: 15, hourDecimal: 17.5, hemisphere: 'south' },
+        target: { hemisphere: 'south', hourDecimal: antaresJul15Peak, toleranceMinutes: 35 },
+        explanation: `กลางเดือนกรกฎาคม ดาวแอนทาเรสในกลุ่มดาวแมงป่องอยู่สูงกลางฟ้าทิศใต้ช่วงหัวค่ำราว ${astro.formatThaiTimeLabel(antaresJul15Peak)}`
       },
       {
         id: 'horizon-east-west',
@@ -115,11 +115,9 @@
 
   function createQuizEngine() {
     const questions = buildQuestions();
+    const answeredMap = new Map();
     let index = 0;
-    let score = 0;
-    let answered = 0;
     let streak = 0;
-    let currentAnswered = false;
 
     function getCurrentQuestion() {
       return questions[index];
@@ -131,16 +129,20 @@
         return { correct: false, explanation: '' };
       }
 
+      const targetDoy = astro.getDayOfYear(q.setup.month, q.setup.day);
+      const effectiveHour =
+        typeof state.displayAngle === 'number' && Number.isFinite(state.displayAngle)
+          ? astro.hourFromAngle(q.target.hemisphere, targetDoy, state.displayAngle)
+          : state.hourDecimal;
+
       const hemiMatches = state.hemisphere === q.target.hemisphere;
-      const diffMinutes = circularMinutesDiff(state.hourDecimal, q.target.hourDecimal);
+      const diffMinutes = circularMinutesDiff(effectiveHour, q.target.hourDecimal);
       const timeMatches = diffMinutes <= q.target.toleranceMinutes;
       const correct = hemiMatches && timeMatches;
 
-      if (!currentAnswered) {
-        currentAnswered = true;
-        answered += 1;
+      const isPracticeRetry = answeredMap.has(q.id);
+      if (!isPracticeRetry) {
         if (correct) {
-          score += 1;
           streak += 1;
         } else {
           streak = 0;
@@ -151,11 +153,18 @@
       if (!hemiMatches) {
         detail = `ซีกฟ้ายังไม่ตรง (โจทย์ต้องการ${q.target.hemisphere === 'north' ? 'ซีกฟ้าเหนือ' : 'ซีกฟ้าใต้'}) — ${q.explanation}`;
       } else if (!timeMatches) {
-        detail = `คลาดเคลื่อนจากเวลาเป้าหมาย ${Math.round(diffMinutes)} นาที (เป้าหมายราว ${astro.formatThaiTimeLabel(q.target.hourDecimal)}) — ${q.explanation}`;
+        detail = `คลาดเคลื่อนจากเป้าหมาย ${Math.round(diffMinutes)} นาที (เป้าหมายราว ${astro.formatThaiTimeLabel(q.target.hourDecimal)}) — ${q.explanation}`;
+      } else if (isPracticeRetry) {
+        detail = `${q.explanation} (ฝึกซ้ำ — นับคะแนนจากครั้งแรก)`;
+      }
+
+      if (!isPracticeRetry) {
+        answeredMap.set(q.id, { correct, diffMinutes, explanation: detail });
       }
 
       return {
         correct,
+        isPracticeRetry,
         diffMinutes,
         explanation: detail
       };
@@ -168,11 +177,14 @@
       }
 
       const correct = choiceIndex === q.correctIndex;
-      if (!currentAnswered) {
-        currentAnswered = true;
-        answered += 1;
+      if (!answeredMap.has(q.id)) {
+        answeredMap.set(q.id, {
+          correct,
+          choiceIndex,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation
+        });
         if (correct) {
-          score += 1;
           streak += 1;
         } else {
           streak = 0;
@@ -186,29 +198,42 @@
       };
     }
 
+    function prevQuestion() {
+      index = (index - 1 + questions.length) % questions.length;
+      return getCurrentQuestion();
+    }
+
     function nextQuestion() {
       index = (index + 1) % questions.length;
-      currentAnswered = false;
       return getCurrentQuestion();
+    }
+
+    function getAnswerRecord(questionId) {
+      return answeredMap.get(questionId) || null;
     }
 
     function reset() {
       index = 0;
-      score = 0;
-      answered = 0;
       streak = 0;
-      currentAnswered = false;
+      answeredMap.clear();
       return getCurrentQuestion();
     }
 
     function getStats() {
+      let score = 0;
+      answeredMap.forEach((rec) => {
+        if (rec.correct) {
+          score += 1;
+        }
+      });
+      const current = getCurrentQuestion();
       return {
         index,
         total: questions.length,
         score,
-        answered,
+        answered: answeredMap.size,
         streak,
-        currentAnswered
+        currentAnswered: Boolean(current && answeredMap.has(current.id))
       };
     }
 
@@ -216,7 +241,9 @@
       getCurrentQuestion,
       checkRotateAnswer,
       checkChoiceAnswer,
+      prevQuestion,
       nextQuestion,
+      getAnswerRecord,
       reset,
       getStats
     };

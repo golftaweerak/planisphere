@@ -1,4 +1,4 @@
-const CACHE_NAME = 'planisphere-v1';
+const CACHE_NAME = 'planisphere-v2';
 
 const PRECACHE_URLS = [
   './',
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   './js/constellations.js',
   './js/quiz.js',
   './js/viewport.js',
+  './js/tooltip.js',
   './js/app.js',
   './assets/star-map-1.webp',
   './assets/star-map-b-1.webp',
@@ -21,6 +22,10 @@ const PRECACHE_URLS = [
   './assets/icon-512.png',
   './assets/icon.svg'
 ];
+
+function isCodeAsset(pathname) {
+  return pathname.endsWith('/') || /\.(?:html|css|js|webmanifest)$/i.test(pathname);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -55,7 +60,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -68,15 +73,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (isCodeAsset(url.pathname)) {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' })
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
       if (cached) {
         return cached;
       }
       return fetch(request).then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
         }
         return response;
       });

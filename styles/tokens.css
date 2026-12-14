@@ -7,6 +7,7 @@
   --surface-glass: rgba(13, 19, 40, 0.78);
   --surface-elevated: rgba(22, 32, 64, 0.88);
   --surface-control: rgba(15, 23, 48, 0.92);
+  --surface-inset: rgba(5, 8, 20, 0.65);
   --border-subtle: rgba(148, 178, 255, 0.18);
   --border-strong: rgba(148, 178, 255, 0.36);
 
@@ -45,6 +46,7 @@
   --z-overlay: 10;
   --z-header: 20;
   --z-toast: 40;
+  --z-tooltip: 60;
 
   /* Field Dimmer */
   --screen-brightness: 1;
@@ -56,16 +58,17 @@
   --surface-glass: rgba(24, 4, 4, 0.9);
   --surface-elevated: rgba(38, 8, 8, 0.94);
   --surface-control: rgba(28, 5, 5, 0.95);
-  --border-subtle: rgba(220, 38, 38, 0.35);
-  --border-strong: rgba(239, 68, 68, 0.58);
+  --surface-inset: rgba(18, 3, 3, 0.82);
+  --border-subtle: rgba(239, 68, 68, 0.36);
+  --border-strong: rgba(255, 102, 102, 0.6);
 
-  --text-primary: #ff5c5c;
-  --text-secondary: #c93b3b;
-  --text-muted: #9e2d2d;
-  --accent-primary: #ef4444;
-  --accent-primary-strong: #dc2626;
-  --accent-glow: rgba(239, 68, 68, 0.28);
-  --accent-gold: #dc2626;
-  --danger: #ef4444;
+  --text-primary: #ff7a7a;
+  --text-secondary: #ef5353;
+  --text-muted: #d94646;
+  --accent-primary: #ff5252;
+  --accent-primary-strong: #e53935;
+  --accent-glow: rgba(255, 82, 82, 0.28);
+  --accent-gold: #ff7070;
+  --danger: #ff5252;
   --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.75);
 }

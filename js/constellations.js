@@ -202,7 +202,7 @@
       ? null
       : astro.normalizeHours24(culminationHour + halfSpanHours);
 
-    const hourAngle = ((lst - constellation.raHours + 36) % 24) - 12;
+    const hourAngle = ((((lst - constellation.raHours) % 24) + 36) % 24) - 12;
     const isVisibleNow = !neverRises && (circumpolar || Math.abs(hourAngle) <= halfSpanHours);
 
     let directionLabel = 'อยู่ใต้ขอบฟ้า';
@@ -276,8 +276,8 @@
       hourDecimal: bestHour,
       isPeakNight: false,
       note: foundVisible
-        ? 'ช่วงเวลากลางคืนที่เห็นได้สูงที่สุดของวัน'
-        : 'ใกล้ดวงอาทิตย์ในวันนี้ (หมุนไปยังเวลาพลบค่ำ)'
+        ? 'สูงที่สุดในช่วงกลางคืนของวันนี้'
+        : 'อยู่ใกล้ดวงอาทิตย์ในวันนี้ (แสดงเวลาพลบค่ำ)'
     };
   }
 

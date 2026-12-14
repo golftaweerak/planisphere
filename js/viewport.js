@@ -47,8 +47,10 @@
         return { maxX: 0, maxY: 0 };
       }
       const rect = viewportEl.getBoundingClientRect();
-      const maxX = Math.max(0, ((rect.width * zoom) - rect.width * 0.35) / 2);
-      const maxY = Math.max(0, ((rect.height * zoom) - rect.height * 0.35) / 2);
+      const baseW = cameraEl.offsetWidth || rect.width;
+      const baseH = cameraEl.offsetHeight || rect.height;
+      const maxX = Math.max(0, (zoom - 1) * (baseW / 2) + baseW * 0.12);
+      const maxY = Math.max(0, (zoom - 1) * (baseH / 2) + baseH * 0.12);
       return { maxX, maxY };
     }
 
@@ -72,10 +74,16 @@
       viewportEl.dataset.panMode = (interactionMode === 'pan' || spacePanActive) ? 'true' : 'false';
     }
 
-    function getPointerAngleFromCenter(clientX, clientY) {
+    function getDiscCenter() {
       const rect = starDiscEl.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
+      return {
+        centerX: rect.left + rect.width / 2,
+        centerY: rect.top + rect.height / 2
+      };
+    }
+
+    function getPointerAngleFromCenter(clientX, clientY) {
+      const { centerX, centerY } = getDiscCenter();
       return Math.atan2(clientY - centerY, clientX - centerX) * RAD_TO_DEG;
     }
 
@@ -228,7 +236,11 @@
       }
 
       if (gestureType === 'rotate') {
-        const currentAngle = getPointerAngleFromCenter(e.clientX, e.clientY);
+        const { centerX, centerY } = getDiscCenter();
+        if (Math.hypot(e.clientX - centerX, e.clientY - centerY) < 8) {
+          return;
+        }
+        const currentAngle = Math.atan2(e.clientY - centerY, e.clientX - centerX) * RAD_TO_DEG;
         const deltaAngle = shortestAngleDelta(prevPointerAngle, currentAngle);
         prevPointerAngle = currentAngle;
         if (Math.abs(deltaAngle) > 0.0001 && typeof onRotateDelta === 'function') {
@@ -250,6 +262,10 @@
         prevPinchMid = null;
         viewportEl.classList.remove('is-dragging');
       } else if (activePointers.size === 1) {
+        if (gestureType === 'pinch' || gestureType === 'pinch-cooldown') {
+          gestureType = 'pinch-cooldown';
+          return;
+        }
         const remaining = Array.from(activePointers.values())[0];
         if (interactionMode === 'pan' || spacePanActive) {
           gestureType = 'pan';
@@ -287,8 +303,14 @@
         e.preventDefault();
         const stepDeg = e.shiftKey ? 15 : 3.75;
         const signed = e.key === 'ArrowRight' ? stepDeg : -stepDeg;
+        if (typeof onRotateStart === 'function') {
+          onRotateStart();
+        }
         if (typeof onRotateDelta === 'function') {
           onRotateDelta(signed);
+        }
+        if (typeof onRotateEnd === 'function') {
+          onRotateEnd();
         }
         return;
       }
@@ -305,10 +327,16 @@
       }
     }
 
-    function handleKeyUp(e) {
-      if (e.code === 'Space' && spacePanActive) {
+    function clearSpacePan() {
+      if (spacePanActive) {
         spacePanActive = false;
         applyCameraTransform();
+      }
+    }
+
+    function handleKeyUp(e) {
+      if (e.code === 'Space') {
+        clearSpacePan();
       }
     }
 
@@ -320,9 +348,12 @@
     viewportEl.addEventListener('pointermove', handlePointerMove);
     viewportEl.addEventListener('pointerup', handlePointerUpOrCancel);
     viewportEl.addEventListener('pointercancel', handlePointerUpOrCancel);
+    viewportEl.addEventListener('lostpointercapture', handlePointerUpOrCancel);
     viewportEl.addEventListener('wheel', handleWheel, { passive: false });
     viewportEl.addEventListener('keydown', handleKeyDown);
-    viewportEl.addEventListener('keyup', handleKeyUp);
+    viewportEl.addEventListener('blur', clearSpacePan);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', clearSpacePan);
     window.addEventListener('resize', handleWindowResize);
 
     applyCameraTransform();
@@ -344,9 +375,12 @@
         viewportEl.removeEventListener('pointermove', handlePointerMove);
         viewportEl.removeEventListener('pointerup', handlePointerUpOrCancel);
         viewportEl.removeEventListener('pointercancel', handlePointerUpOrCancel);
+        viewportEl.removeEventListener('lostpointercapture', handlePointerUpOrCancel);
         viewportEl.removeEventListener('wheel', handleWheel);
         viewportEl.removeEventListener('keydown', handleKeyDown);
-        viewportEl.removeEventListener('keyup', handleKeyUp);
+        viewportEl.removeEventListener('blur', clearSpacePan);
+        window.removeEventListener('keyup', handleKeyUp);
+        window.removeEventListener('blur', clearSpacePan);
         window.removeEventListener('resize', handleWindowResize);
       }
     };

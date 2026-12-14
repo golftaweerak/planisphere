@@ -206,3 +206,91 @@ test('quiz engine validates rotation challenges and multiple-choice questions', 
   assert.equal(engine.getStats().answered, 0);
   assert.equal(engine.getStats().index, 0);
 });
+
+test('quiz checkRotateAnswer grades physical displayAngle accurately regardless of local date', () => {
+  const engine = quizMod.createQuizEngine();
+  const q1 = engine.getCurrentQuestion(); // Nov 20 @ 20:00 North
+  const nov20Doy = astro.getDayOfYear(11, 20);
+  const dec15Doy = astro.getDayOfYear(12, 15);
+
+  // User physically aligns Nov 20 on outer ring with 20:00 on mask, even while picker says Dec 15
+  const physicalNov20At20 = astro.angleFromDateTime('north', nov20Doy, 20.0);
+  const wrongDateClockHour = astro.hourFromAngle('north', dec15Doy, physicalNov20At20);
+
+  const passRes = engine.checkRotateAnswer({
+    hemisphere: 'north',
+    hourDecimal: wrongDateClockHour,
+    displayAngle: physicalNov20At20
+  });
+  assert.equal(passRes.correct, true);
+  assertNear(passRes.diffMinutes, 0, 1e-6);
+
+  // Inverse: user sets 20:00 on Dec 15 (misaligned physical disc for Nov 20!) -> must fail
+  const engine2 = quizMod.createQuizEngine();
+  const physicalDec15At20 = astro.angleFromDateTime('north', dec15Doy, 20.0);
+  const failRes = engine2.checkRotateAnswer({
+    hemisphere: 'north',
+    hourDecimal: 20.0,
+    displayAngle: physicalDec15At20
+  });
+  assert.equal(failRes.correct, false);
+  assert.ok(failRes.diffMinutes > 90);
+});
+
+test('quiz navigation (prev/next), score cap, midnight diff, and Q2/Q6/Q7 calibrations pass', () => {
+  assertNear(quizMod.circularMinutesDiff(23.833333, 0.083333), 15, 0.1);
+
+  const engine = quizMod.createQuizEngine();
+  const total = engine.getStats().total;
+
+  // Test prevQuestion wrapping from 0 -> total - 1 -> 0
+  engine.prevQuestion();
+  assert.equal(engine.getStats().index, total - 1);
+  engine.nextQuestion();
+  assert.equal(engine.getStats().index, 0);
+
+  // Answer every question once and verify Q2 (06:00 solar), Q6 (Vega 21:05), Q7 (Antares 20:52) pass
+  for (let i = 0; i < total; i += 1) {
+    const q = engine.getCurrentQuestion();
+    if (q.type === 'choice') {
+      const res = engine.checkChoiceAnswer(q.correctIndex);
+      assert.equal(res.correct, true);
+    } else if (q.id === 'equinox-sunrise') {
+      const angle6am = astro.angleFromDateTime('north', astro.getDayOfYear(3, 21), 6.0);
+      const res = engine.checkRotateAnswer({ hemisphere: 'north', hourDecimal: 6.0, displayAngle: angle6am });
+      assert.equal(res.correct, true);
+    } else if (q.id === 'vega-aug13-culmination') {
+      const angleVega = astro.angleFromDateTime('north', astro.getDayOfYear(8, 13), 21.08);
+      const res = engine.checkRotateAnswer({ hemisphere: 'north', hourDecimal: 21.08, displayAngle: angleVega });
+      assert.equal(res.correct, true);
+    } else if (q.id === 'scorpius-jul15-south') {
+      const angleAntares = astro.angleFromDateTime('south', astro.getDayOfYear(7, 15), 20.87);
+      const res = engine.checkRotateAnswer({ hemisphere: 'south', hourDecimal: 20.87, displayAngle: angleAntares });
+      assert.equal(res.correct, true);
+    } else {
+      const doy = astro.getDayOfYear(q.setup.month, q.setup.day);
+      const angle = astro.angleFromDateTime(q.target.hemisphere, doy, q.target.hourDecimal);
+      const res = engine.checkRotateAnswer({
+        hemisphere: q.target.hemisphere,
+        hourDecimal: q.target.hourDecimal,
+        displayAngle: angle
+      });
+      assert.equal(res.correct, true);
+    }
+    engine.nextQuestion();
+  }
+
+  // Navigating past the end and answering again must NOT inflate score beyond total
+  const q0 = engine.getCurrentQuestion();
+  const q0Doy = astro.getDayOfYear(q0.setup.month, q0.setup.day);
+  const retryRes = engine.checkRotateAnswer({
+    hemisphere: q0.target.hemisphere,
+    hourDecimal: q0.target.hourDecimal,
+    displayAngle: astro.angleFromDateTime(q0.target.hemisphere, q0Doy, q0.target.hourDecimal)
+  });
+  assert.equal(retryRes.isPracticeRetry, true);
+
+  const stats = engine.getStats();
+  assert.equal(stats.score, total);
+  assert.equal(stats.answered, total);
+});

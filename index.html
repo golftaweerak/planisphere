@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#050814">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="แผนที่ดาว 15°N">
   <title>แผนที่ดาวหมุนจำลอง — ประเทศไทย (15°N)</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
@@ -13,8 +16,8 @@
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles/tokens.css">
-  <link rel="stylesheet" href="./styles/main.css">
+  <link rel="stylesheet" href="./styles/tokens.css?v=2">
+  <link rel="stylesheet" href="./styles/main.css?v=2">
 </head>
 <body>
   <!-- Red-only luminance color matrix for Night Vision mode -->
@@ -50,34 +53,38 @@
       <button
         type="button"
         id="nightVisionBtn"
-        class="btn btn-compact btn-toggle"
+        class="btn btn-icon btn-toggle"
         aria-pressed="false"
-        title="สลับโหมดไฟฉายสีแดงเพื่อถนอมสายตาในที่มืด"
+        aria-label="โหมดไฟฉายสีแดง"
+        data-tooltip="โหมดไฟฉายสีแดง (ถนอมสายตาในที่มืด)"
+        data-tooltip-pos="bottom"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
         </svg>
-        <span class="btn-label-hide-sm">โหมดไฟฉายสีแดง</span>
       </button>
 
       <button
         type="button"
         id="fullscreenBtn"
-        class="btn btn-compact"
+        class="btn btn-icon"
         aria-pressed="false"
-        title="เปิด/ปิดโหมดเต็มจอ"
+        aria-label="โหมดเต็มจอ"
+        data-tooltip="เปิด/ปิดโหมดเต็มจอ"
+        data-tooltip-pos="bottom"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
         </svg>
-        <span class="btn-label-hide-sm">เต็มจอ</span>
       </button>
 
       <button
         type="button"
         id="shareLinkBtn"
-        class="btn btn-compact"
-        title="คัดลอกลิงก์พร้อมวันและเวลาปัจจุบัน"
+        class="btn btn-icon"
+        aria-label="แชร์ลิงก์วัน-เวลา"
+        data-tooltip="คัดลอกลิงก์พร้อมวันและเวลาปัจจุบัน"
+        data-tooltip-pos="bottom"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="18" cy="5" r="3"></circle>
@@ -85,27 +92,44 @@
           <circle cx="18" cy="19" r="3"></circle>
           <path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.82 3.98"></path>
         </svg>
-        <span class="btn-label-hide-sm">แชร์ลิงก์</span>
+      </button>
+
+      <button
+        type="button"
+        id="togglePanelBtn"
+        class="btn btn-icon field-toggle-btn"
+        aria-expanded="true"
+        aria-controls="controlPanel"
+        aria-label="ซ่อนแผงควบคุม"
+        data-tooltip="ซ่อนแผงควบคุม"
+        data-tooltip-pos="bottom"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          <path d="M15 4v16"></path>
+        </svg>
       </button>
 
       <button
         type="button"
         id="openGuideBtn"
         class="btn btn-compact"
+        data-tooltip="เปิดคู่มือวิธีใช้งานแผนที่ดาว"
+        data-tooltip-pos="bottom"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
           <path d="M12 17h.01"></path>
         </svg>
-        <span>วิธีใช้งาน</span>
+        <span class="btn-label-hide-sm">วิธีใช้งาน</span>
       </button>
     </div>
   </header>
 
-  <main class="workspace">
+  <main id="workspace" class="workspace">
     <section class="stage-section" aria-label="แผนที่ดาวแบบโต้ตอบ">
-      <div class="stage-status-pill" aria-live="polite">
+      <div class="stage-status-pill">
         <span id="statusHemisphere" class="status-hemisphere">ซีกฟ้าเหนือ</span>
         <span class="status-sep" aria-hidden="true">•</span>
         <span id="statusDateTime" class="status-datetime">--</span>
@@ -175,6 +199,7 @@
             id="modeRotateBtn"
             class="mode-btn"
             aria-pressed="true"
+            data-tooltip="ลากบนแผ่นดาวเพื่อหมุนปรับเวลา"
           >
             หมุนแผ่นดาว
           </button>
@@ -183,6 +208,7 @@
             id="modePanBtn"
             class="mode-btn"
             aria-pressed="false"
+            data-tooltip="ลากเลื่อนดูตำแหน่งเมื่อซูมขยาย"
           >
             เลื่อนภาพ
           </button>
@@ -195,7 +221,8 @@
           id="zoomOutBtn"
           class="btn btn-icon"
           aria-label="ซูมออก"
-          title="ซูมออก (-)"
+          data-tooltip="ซูมออก"
+          data-tooltip-kbd="-"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M5 12h14"></path>
@@ -209,7 +236,8 @@
           id="zoomInBtn"
           class="btn btn-icon"
           aria-label="ซูมเข้า"
-          title="ซูมเข้า (+)"
+          data-tooltip="ซูมเข้า"
+          data-tooltip-kbd="+"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M12 5v14M5 12h14"></path>
@@ -220,7 +248,8 @@
           type="button"
           id="resetViewBtn"
           class="btn btn-compact"
-          title="รีเซ็ตมุมมอง (0)"
+          data-tooltip="รีเซ็ตมุมมอง"
+          data-tooltip-kbd="0"
         >
           รีเซ็ตมุมมอง
         </button>
@@ -232,7 +261,7 @@
           id="gridToggleBtn"
           class="btn btn-compact btn-grid-toggle"
           aria-pressed="true"
-          title="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมริเดียน"
+          data-tooltip="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมริเดียน"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="9"></circle>
@@ -241,13 +270,9 @@
           <span>เส้นพิกัด</span>
         </button>
       </div>
-
-      <p class="stage-hint">
-        ลากบนแผ่นดาวเพื่อหมุนเวลา • เลื่อนลูกกลิ้งเมาส์หรือถ่างสองนิ้วเพื่อซูมอ่านชื่อดาว
-      </p>
     </section>
 
-    <aside class="control-panel" aria-label="แผงควบคุมแผนที่ดาวและเครื่องมือเสริม">
+    <aside id="controlPanel" class="control-panel" aria-label="แผงควบคุมแผนที่ดาวและเครื่องมือเสริม">
       <div class="panel-tabs" role="tablist" aria-label="หมวดหมู่เครื่องมือ">
         <button type="button" role="tab" id="tabControl" class="panel-tab" aria-selected="true" aria-controls="panelControl">
           ควบคุม
@@ -267,7 +292,7 @@
       <div id="panelControl" class="tab-panel" role="tabpanel" aria-labelledby="tabControl">
         <!-- Hemisphere Switcher -->
         <section class="panel-card">
-          <h2 class="panel-heading">เลือกซีกฟ้า (Hemisphere)</h2>
+          <h2 class="panel-heading">เลือกซีกฟ้า</h2>
           <div class="segmented-control" role="group" aria-label="สลับซีกฟ้า">
             <button
               type="button"
@@ -293,16 +318,18 @@
 
         <!-- Date & Time Sync -->
         <section class="panel-card">
-          <div class="panel-heading">
-            <span>วันและเวลา (Date &amp; Time)</span>
-            <div class="inline-btn-group">
-              <button type="button" id="liveModeBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false" title="อัปเดตตำแหน่งดาวตามเวลาจริงอัตโนมัติ">
-                ตามเวลาจริง
-              </button>
-              <button type="button" id="nowBtn" class="btn btn-compact btn-primary">
-                เวลาปัจจุบัน
-              </button>
-            </div>
+          <h2 class="panel-heading">
+            <span>วันและเวลา</span>
+            <span id="thaiDateReadout" class="thai-date-readout">--</span>
+          </h2>
+
+          <div class="quick-action-row">
+            <button type="button" id="liveModeBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false" data-tooltip="อัปเดตตำแหน่งดาวตามเวลาจริงอัตโนมัติ">
+              ตามเวลาจริง
+            </button>
+            <button type="button" id="nowBtn" class="btn btn-compact btn-primary">
+              เวลาปัจจุบัน
+            </button>
           </div>
 
           <div class="field-grid">
@@ -316,36 +343,9 @@
             </div>
           </div>
 
-          <div class="datetime-actions">
-            <span class="field-label">วันที่ไทย:</span>
-            <span id="thaiDateReadout" class="thai-date-readout">--</span>
-          </div>
-
-          <!-- Solar Ephemeris & Quick Sky Shortcuts -->
-          <div class="solar-strip" aria-label="เวลาดวงอาทิตย์และฟ้ามืดสนิทสำหรับ 15°N">
-            <div class="solar-chip">
-              <span class="solar-chip-label">อาทิตย์ขึ้น</span>
-              <span id="solarSunriseReadout" class="solar-chip-time">--:--</span>
-            </div>
-            <div class="solar-chip">
-              <span class="solar-chip-label">อาทิตย์ตก</span>
-              <span id="solarSunsetReadout" class="solar-chip-time">--:--</span>
-            </div>
-            <div class="solar-chip">
-              <span class="solar-chip-label">ฟ้ามืดสนิท</span>
-              <span id="solarDuskReadout" class="solar-chip-time">--:--</span>
-            </div>
-          </div>
-
-          <div class="sky-shortcuts" role="group" aria-label="ปุ่มลัดช่วงเวลาดูดาว">
-            <button type="button" id="shortcutDuskBtn" class="shortcut-btn">พลบค่ำ</button>
-            <button type="button" id="shortcutMidnightBtn" class="shortcut-btn">เที่ยงคืน</button>
-            <button type="button" id="shortcutDawnBtn" class="shortcut-btn">ก่อนรุ่งสาง</button>
-          </div>
-
           <div class="slider-wrap">
             <div class="slider-header">
-              <label for="timeSlider">เลื่อนเวลา (00:00 - 24:00 น.)</label>
+              <label for="timeSlider">เลื่อนเวลา (00:00 - 23:59 น.)</label>
               <span id="sliderTimeBadge" class="slider-value-badge">--:-- น.</span>
             </div>
             <input
@@ -353,7 +353,7 @@
               id="timeSlider"
               class="time-slider"
               min="0"
-              max="1440"
+              max="1439"
               step="1"
               value="720"
               aria-valuetext="12:00 น."
@@ -363,61 +363,103 @@
               <span>06:00</span>
               <span>12:00</span>
               <span>18:00</span>
-              <span>24:00</span>
+              <span>23:59</span>
             </div>
           </div>
         </section>
 
-        <!-- Time-lapse Animation -->
-        <section class="panel-card">
-          <h2 class="panel-heading">
-            <span>จำลองการหมุนท้องฟ้า (Time-lapse)</span>
-          </h2>
+        <!-- Collapsible: Solar Ephemeris & Quick Sky Shortcuts -->
+        <details class="panel-accordion">
+          <summary class="accordion-summary">
+            <span>ดวงอาทิตย์ &amp; ช่วงเวลา</span>
+            <span id="solarSummaryHint" class="summary-meta">--:-- / --:--</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="solar-strip" aria-label="เวลาดวงอาทิตย์และฟ้ามืดสนิทสำหรับ 15°N">
+              <div class="solar-chip">
+                <span class="solar-chip-label">อาทิตย์ขึ้น</span>
+                <span id="solarSunriseReadout" class="solar-chip-time">--:--</span>
+              </div>
+              <div class="solar-chip">
+                <span class="solar-chip-label">อาทิตย์ตก</span>
+                <span id="solarSunsetReadout" class="solar-chip-time">--:--</span>
+              </div>
+              <div class="solar-chip">
+                <span class="solar-chip-label">ฟ้ามืดสนิท</span>
+                <span id="solarDuskReadout" class="solar-chip-time">--:--</span>
+              </div>
+            </div>
 
-          <div class="timelapse-row">
-            <button type="button" id="playPauseBtn" class="btn btn-primary timelapse-play-btn" aria-pressed="false">
-              <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M8 5v14l11-7z"></path>
-              </svg>
-              <span id="playPauseLabel">เล่นแอนิเมชัน</span>
-            </button>
-          </div>
-
-          <div class="field-group">
-            <span class="field-label">ความเร็วจำลอง</span>
-            <div class="speed-pills" role="group" aria-label="ความเร็วแอนิเมชัน">
-              <button type="button" class="speed-pill" data-speed="0.25" aria-pressed="false">15 น./วิ</button>
-              <button type="button" class="speed-pill" data-speed="1" aria-pressed="true">1 ชม./วิ</button>
-              <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2 ชม./วิ</button>
-              <button type="button" class="speed-pill" data-speed="4" aria-pressed="false">4 ชม./วิ</button>
+            <div class="sky-shortcuts" role="group" aria-label="ปุ่มลัดช่วงเวลาดูดาว">
+              <button type="button" id="shortcutDuskBtn" class="shortcut-btn">พลบค่ำ</button>
+              <button type="button" id="shortcutMidnightBtn" class="shortcut-btn">เที่ยงคืน</button>
+              <button type="button" id="shortcutDawnBtn" class="shortcut-btn">ก่อนรุ่งสาง</button>
             </div>
           </div>
-        </section>
+        </details>
 
-        <!-- Astronomical Event Presets -->
-        <section class="panel-card">
-          <h2 class="panel-heading">วันสำคัญทางดาราศาสตร์</h2>
-          <div id="presetGrid" class="preset-grid" role="group" aria-label="เลือกวันสำคัญทางดาราศาสตร์"></div>
-        </section>
+        <!-- Collapsible: Time-lapse Animation -->
+        <details class="panel-accordion">
+          <summary class="accordion-summary">
+            <span>จำลองการหมุนท้องฟ้า</span>
+            <span id="timelapseSummaryHint" class="summary-meta">หยุดอยู่</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="timelapse-row">
+              <button type="button" id="playPauseBtn" class="btn btn-primary timelapse-play-btn" aria-pressed="false">
+                <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z"></path>
+                </svg>
+                <span id="playPauseLabel">เล่นแอนิเมชัน</span>
+              </button>
+            </div>
 
-        <!-- Calibration Metrics -->
-        <section class="panel-card">
-          <h2 class="panel-heading">ข้อมูลการปรับเทียบ</h2>
-          <div class="calibration-grid">
-            <div class="metric-box">
-              <span class="metric-label">ลำดับวันในรอบปี</span>
-              <span id="dayOfYearReadout" class="metric-value">-- / 365</span>
-            </div>
-            <div class="metric-box">
-              <span class="metric-label">มุมหมุนแผ่นดาว</span>
-              <span id="angleMetricReadout" class="metric-value">0.0°</span>
-            </div>
-            <div class="metric-box">
-              <span class="metric-label">เวลาดาราคติ (LST)</span>
-              <span id="lstMetricReadout" class="metric-value">--:--</span>
+            <div class="field-group">
+              <span class="field-label">ความเร็วจำลอง</span>
+              <div class="speed-pills" role="group" aria-label="ความเร็วแอนิเมชัน">
+                <button type="button" class="speed-pill" data-speed="0.25" aria-pressed="false">15 น./วิ</button>
+                <button type="button" class="speed-pill" data-speed="1" aria-pressed="true">1 ชม./วิ</button>
+                <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2 ชม./วิ</button>
+                <button type="button" class="speed-pill" data-speed="4" aria-pressed="false">4 ชม./วิ</button>
+              </div>
             </div>
           </div>
-        </section>
+        </details>
+
+        <!-- Collapsible: Astronomical Event Presets -->
+        <details class="panel-accordion">
+          <summary class="accordion-summary">
+            <span>วันสำคัญทางดาราศาสตร์</span>
+            <span class="summary-meta">6 เหตุการณ์</span>
+          </summary>
+          <div class="accordion-body">
+            <div id="presetGrid" class="preset-grid" role="group" aria-label="เลือกวันสำคัญทางดาราศาสตร์"></div>
+          </div>
+        </details>
+
+        <!-- Collapsible: Calibration Metrics -->
+        <details class="panel-accordion">
+          <summary class="accordion-summary">
+            <span>ข้อมูลการปรับเทียบ</span>
+            <span id="calibrationSummaryHint" class="summary-meta">LST --:--</span>
+          </summary>
+          <div class="accordion-body">
+            <div class="calibration-grid">
+              <div class="metric-box">
+                <span class="metric-label">ลำดับวันในรอบปี</span>
+                <span id="dayOfYearReadout" class="metric-value">-- / 365</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">มุมหมุนแผ่นดาว</span>
+                <span id="angleMetricReadout" class="metric-value">0.0°</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">เวลาดาราคติ (LST)</span>
+                <span id="lstMetricReadout" class="metric-value">--:--</span>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
 
       <!-- TAB 2: Constellations Finder -->
@@ -441,7 +483,10 @@
       <!-- TAB 3: Interactive Quiz -->
       <div id="panelQuiz" class="tab-panel" role="tabpanel" aria-labelledby="tabQuiz" hidden>
         <section class="panel-card">
-          <h2 class="panel-heading">แบบฝึกหัดอ่านแผนที่ดาว</h2>
+          <h2 class="panel-heading">
+            <span>แบบฝึกหัดอ่านแผนที่ดาว</span>
+            <span id="quizProgressReadout" class="summary-meta">ข้อ 1 / 8</span>
+          </h2>
           <div class="quiz-stats-bar">
             <div class="quiz-stat-group">
               <span id="quizScoreReadout">คะแนน: 0 / 0</span>
@@ -453,12 +498,35 @@
           <div id="quizQuestionCard" class="quiz-card">
             <h3 id="quizTitle" class="quiz-q-title">--</h3>
             <p id="quizPrompt" class="quiz-q-prompt">--</p>
-            <p id="quizHint" class="quiz-q-hint"></p>
+            <p id="quizContextNote" class="quiz-context-note"></p>
+            <details id="quizHintDetails" class="quiz-hint-toggle">
+              <summary>ดูคำใบ้</summary>
+              <p id="quizHint" class="quiz-q-hint"></p>
+            </details>
             <div id="quizChoices" class="quiz-choices"></div>
-            <div id="quizFeedback" class="quiz-feedback" hidden></div>
-            <div class="quiz-actions">
-              <button type="button" id="quizCheckRotateBtn" class="btn btn-primary" hidden>ตรวจมุมหมุน</button>
-              <button type="button" id="quizNextBtn" class="btn">ข้อถัดไป</button>
+            <div id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+            <div class="quiz-actions" role="group" aria-label="ควบคุมแบบฝึกหัด">
+              <button type="button" id="quizPrevBtn" class="btn btn-icon" aria-label="ข้อก่อนหน้า" data-tooltip="ข้อก่อนหน้า">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6"></path>
+                </svg>
+              </button>
+              <button type="button" id="quizApplySetupBtn" class="btn btn-icon" aria-label="ตั้งค่าแผนที่ดาวตามโจทย์ข้อนี้" data-tooltip="ตั้งค่าแผนที่ดาวตามโจทย์ข้อนี้">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+              </button>
+              <button type="button" id="quizCheckRotateBtn" class="btn btn-icon btn-primary" aria-label="ตรวจมุมหมุน" data-tooltip="ตรวจมุมหมุน" hidden>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5"></path>
+                </svg>
+              </button>
+              <button type="button" id="quizNextBtn" class="btn btn-icon" aria-label="ข้อถัดไป" data-tooltip="ข้อถัดไป">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6"></path>
+                </svg>
+              </button>
             </div>
           </div>
         </section>
@@ -520,6 +588,7 @@
         <section class="panel-card">
           <h2 class="panel-heading">แอปออฟไลน์ (PWA)</h2>
           <p id="pwaStatusText" class="panel-subnote">กำลังตรวจสอบสถานะโหมดออฟไลน์...</p>
+          <p id="pwaInstallGuide" class="panel-subnote"></p>
           <button type="button" id="installAppBtn" class="btn btn-primary" hidden>
             ติดตั้งแอปลงอุปกรณ์
           </button>
@@ -531,7 +600,7 @@
   <!-- Usage Guide Modal -->
   <dialog id="guideDialog" class="guide-dialog" closedby="any" aria-labelledby="guideTitle">
     <div class="dialog-header">
-      <h1 id="guideTitle" class="dialog-title">วิธีใช้งานแผนที่ดาว (ละติจูด 15° เหนือ)</h1>
+      <h2 id="guideTitle" class="dialog-title">วิธีใช้งานแผนที่ดาว (ละติจูด 15° เหนือ)</h2>
       <form method="dialog">
         <button type="submit" class="btn btn-icon" aria-label="ปิดหน้าต่างวิธีใช้งาน">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -543,15 +612,15 @@
 
     <div class="dialog-body">
       <article class="guide-step">
-        <h2>1. เลือกซีกฟ้าและหันหน้าให้ถูกทิศ</h2>
+        <h3>1. เลือกซีกฟ้าและหันหน้าให้ถูกทิศ</h3>
         <p>
           หากต้องการดูกลุ่มดาวทาง<strong>ซีกฟ้าเหนือ</strong> ให้หันหน้าไปทางทิศเหนือ แล้วจินตนาการยกแผนที่ดาวขึ้นทาบกับท้องฟ้าจริง
-          และหากดูกลุ่มดาวทาง<strong>ซีกฟ้าใต้</strong> ให้สลับโหมดซีกฟ้าใต้แล้วหันหน้าไปทางทิศใต้ (จุดแดงตรงกลางคือจุดเหนือศีรษะ)
+          และหากดูกลุ่มดาวทาง<strong>ซีกฟ้าใต้</strong> ให้สลับโหมดซีกฟ้าใต้แล้วหันหน้าไปทางทิศใต้ (วงกลมสีแดงตรงกลางคือตำแหน่งขั้วฟ้าเหนือ/ขั้วฟ้าใต้ ส่วนจุดเหนือศีรษะอยู่บริเวณจุดศูนย์กลางวงมุมเงยด้านบน)
         </p>
       </article>
 
       <article class="guide-step">
-        <h2>2. จับคู่ขีดเดือน-วันที่ กับขีดเวลา</h2>
+        <h3>2. จับคู่ขีดเดือน-วันที่ กับขีดเวลา</h3>
         <p>
           ใช้นิ้วหรือเมาส์ลากหมุนแผ่นดาว หรือตั้งวันที่และเวลาที่แผงควบคุม เพื่อหมุนให้ขีดวันที่รอบนอกตรงกับขีดเวลาบนขอบหน้ากาก
           เช่น วันที่ 20 พฤศจิกายน เวลา 20:00 น. ในซีกฟ้าเหนือ จะเห็นกลุ่มดาวนายพรานกำลังขึ้นทางขอบฟ้าทิศตะวันออก
@@ -559,7 +628,7 @@
       </article>
 
       <article class="guide-step">
-        <h2>3. อ่านเวลาดวงอาทิตย์ขึ้น-ตก จากเส้นสุริยะวิถี</h2>
+        <h3>3. อ่านเวลาดวงอาทิตย์ขึ้น-ตก จากเส้นสุริยะวิถี</h3>
         <p>
           สังเกตเส้นสุริยะวิถี (วงรีประที่มีขีดวันที่กำกับบนแผ่นดาว) แล้วหมุนให้วันที่ที่ต้องการตัดกับเส้นขอบฟ้า<strong>ทิศตะวันออก</strong> (เวลาดวงอาทิตย์ขึ้น)
           หรือ<strong>ทิศตะวันตก</strong> (เวลาดวงอาทิตย์ตก) จากนั้นอ่านเวลาที่ตรงกับขีดวันที่นั้นบนสเกลขอบหน้ากาก
@@ -567,7 +636,7 @@
       </article>
 
       <article class="guide-step">
-        <h2>4. เคล็ดลับดูดาวกลางคืนจริง</h2>
+        <h3>4. เคล็ดลับดูดาวกลางคืนจริง</h3>
         <p>
           ใช้ปุ่ม<strong>ซูม (+/-)</strong> หรือถ่างสองนิ้วเพื่อขยายอ่านชื่อกลุ่มดาวภาษาไทย ดาวฤกษ์ และวัตถุท้องฟ้า (M/C catalog)
           กดเปิด/ปิดปุ่ม<strong>เส้นพิกัด</strong>เพื่ออ่านเส้นเมริเดียนและวงมุมเงย (15°–75°) และเปิด<strong>โหมดไฟฉายสีแดง</strong>เพื่อลดแสงสีฟ้า ถนอมการปรับสภาพสายตาในที่มืด
@@ -582,12 +651,23 @@
     </div>
   </dialog>
 
-  <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
+  <div id="dimmerOverlay" class="dimmer-overlay" aria-hidden="true"></div>
 
-  <script defer src="./js/astronomy.js"></script>
-  <script defer src="./js/constellations.js"></script>
-  <script defer src="./js/quiz.js"></script>
-  <script defer src="./js/viewport.js"></script>
-  <script defer src="./js/app.js"></script>
+  <div id="appToast" class="app-toast" role="status" aria-live="polite" aria-atomic="true">
+    <span id="appToastTitle" class="toast-title"></span>
+    <span id="appToastSub" class="toast-sub" hidden></span>
+  </div>
+
+  <div id="appTooltip" class="app-tooltip" popover="hint" role="tooltip" data-placement="top">
+    <span id="appTooltipText" class="app-tooltip-text"></span>
+    <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
+  </div>
+
+  <script defer src="./js/astronomy.js?v=2"></script>
+  <script defer src="./js/constellations.js?v=2"></script>
+  <script defer src="./js/quiz.js?v=2"></script>
+  <script defer src="./js/viewport.js?v=2"></script>
+  <script defer src="./js/tooltip.js?v=2"></script>
+  <script defer src="./js/app.js?v=2"></script>
 </body>
 </html>

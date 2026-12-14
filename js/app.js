@@ -87,6 +87,7 @@
 
     const els = {
       root: document.documentElement,
+      workspace: document.getElementById('workspace'),
       viewport: document.getElementById('planisphereViewport'),
       camera: document.getElementById('planisphereCamera'),
       planisphereStage: document.getElementById('planisphereStage'),
@@ -108,6 +109,9 @@
       solarSunriseReadout: document.getElementById('solarSunriseReadout'),
       solarSunsetReadout: document.getElementById('solarSunsetReadout'),
       solarDuskReadout: document.getElementById('solarDuskReadout'),
+      solarSummaryHint: document.getElementById('solarSummaryHint'),
+      timelapseSummaryHint: document.getElementById('timelapseSummaryHint'),
+      calibrationSummaryHint: document.getElementById('calibrationSummaryHint'),
       shortcutDuskBtn: document.getElementById('shortcutDuskBtn'),
       shortcutMidnightBtn: document.getElementById('shortcutMidnightBtn'),
       shortcutDawnBtn: document.getElementById('shortcutDawnBtn'),
@@ -128,6 +132,7 @@
       fullscreenBtn: document.getElementById('fullscreenBtn'),
       fieldFullscreenBtn: document.getElementById('fieldFullscreenBtn'),
       shareLinkBtn: document.getElementById('shareLinkBtn'),
+      togglePanelBtn: document.getElementById('togglePanelBtn'),
       openGuideBtn: document.getElementById('openGuideBtn'),
       guideDialog: document.getElementById('guideDialog'),
       modeRotateBtn: document.getElementById('modeRotateBtn'),
@@ -142,14 +147,19 @@
       constellationSearch: document.getElementById('constellationSearch'),
       constellationFilterPills: Array.from(document.querySelectorAll('.filter-pill')),
       constellationList: document.getElementById('constellationList'),
+      quizProgressReadout: document.getElementById('quizProgressReadout'),
       quizScoreReadout: document.getElementById('quizScoreReadout'),
       quizStreakReadout: document.getElementById('quizStreakReadout'),
       quizResetBtn: document.getElementById('quizResetBtn'),
       quizTitle: document.getElementById('quizTitle'),
       quizPrompt: document.getElementById('quizPrompt'),
+      quizContextNote: document.getElementById('quizContextNote'),
+      quizHintDetails: document.getElementById('quizHintDetails'),
       quizHint: document.getElementById('quizHint'),
       quizChoices: document.getElementById('quizChoices'),
       quizFeedback: document.getElementById('quizFeedback'),
+      quizPrevBtn: document.getElementById('quizPrevBtn'),
+      quizApplySetupBtn: document.getElementById('quizApplySetupBtn'),
       quizCheckRotateBtn: document.getElementById('quizCheckRotateBtn'),
       quizNextBtn: document.getElementById('quizNextBtn'),
       dimmerSlider: document.getElementById('dimmerSlider'),
@@ -157,16 +167,28 @@
       wakeLockBtn: document.getElementById('wakeLockBtn'),
       wakeLockNote: document.getElementById('wakeLockNote'),
       pwaStatusText: document.getElementById('pwaStatusText'),
+      pwaInstallGuide: document.getElementById('pwaInstallGuide'),
       installAppBtn: document.getElementById('installAppBtn'),
-      appToast: document.getElementById('appToast')
+      appToast: document.getElementById('appToast'),
+      appToastTitle: document.getElementById('appToastTitle'),
+      appToastSub: document.getElementById('appToastSub')
     };
 
     let toastTimer = null;
-    function showToast(message) {
-      if (!els.appToast) {
+    function showToast(title, subtitle) {
+      if (!els.appToast || !els.appToastTitle) {
         return;
       }
-      els.appToast.textContent = message;
+      els.appToastTitle.textContent = title;
+      if (els.appToastSub) {
+        if (subtitle) {
+          els.appToastSub.textContent = subtitle;
+          els.appToastSub.hidden = false;
+        } else {
+          els.appToastSub.textContent = '';
+          els.appToastSub.hidden = true;
+        }
+      }
       els.appToast.classList.add('is-visible');
       if (toastTimer) {
         window.clearTimeout(toastTimer);
@@ -292,11 +314,6 @@
       const clamped = Math.max(20, Math.min(100, Math.round(percent)));
       state.dimmer = clamped;
       els.root.style.setProperty('--screen-brightness', (clamped / 100).toFixed(2));
-      if (clamped < 100) {
-        els.root.dataset.dimmed = 'true';
-      } else {
-        delete els.root.dataset.dimmed;
-      }
       if (els.dimmerSlider) {
         syncRangeVisuals(els.dimmerSlider, clamped, 20, 100, `${clamped}%`);
       }
@@ -306,68 +323,18 @@
       writeStorage(DIMMER_KEY, clamped);
     }
 
-    // Constellation List Rendering (throttled during fast drags/animation)
+    // Constellation List Rendering (DOM nodes created once and updated in-place)
+    const constellationCardMap = new Map();
+    let constellationEmptyEl = null;
     let lastConstellationRenderTs = 0;
     let constellationTimer = null;
 
-    function renderConstellations(forceImmediate) {
-      if (!constellationsMod || !els.constellationList) {
+    function ensureConstellationCards() {
+      if (!constellationsMod || !els.constellationList || constellationCardMap.size > 0) {
         return;
       }
-      if (!forceImmediate && state.activeTabId !== 'tabConstellations') {
-        return;
-      }
-
-      const nowTs = performance.now();
-      if (!forceImmediate && nowTs - lastConstellationRenderTs < 220) {
-        if (!constellationTimer) {
-          constellationTimer = window.setTimeout(() => {
-            constellationTimer = null;
-            renderConstellations(true);
-          }, 220);
-        }
-        return;
-      }
-      lastConstellationRenderTs = nowTs;
-
-      const dayOfYear = getCurrentDayOfYear();
-      const solarEvents = astro.getSolarEvents(dayOfYear);
-      const query = state.constellationQuery.trim().toLowerCase();
-
-      const items = constellationsMod.CONSTELLATIONS.map((c) => ({
-        item: c,
-        status: constellationsMod.getConstellationStatus(c, dayOfYear, state.hourDecimal)
-      })).filter(({ item, status }) => {
-        if (state.constellationFilter === 'visible' && !status.isVisibleNow) {
-          return false;
-        }
-        if (state.constellationFilter === 'north' && item.hemisphere !== 'north') {
-          return false;
-        }
-        if (state.constellationFilter === 'south' && item.hemisphere !== 'south') {
-          return false;
-        }
-        if (!query) {
-          return true;
-        }
-        return (
-          item.nameTh.toLowerCase().includes(query) ||
-          item.nameEn.toLowerCase().includes(query) ||
-          item.brightStar.toLowerCase().includes(query)
-        );
-      });
-
-      els.constellationList.innerHTML = '';
-      if (items.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'constellation-empty';
-        empty.textContent = 'ไม่พบกลุ่มดาวที่ตรงกับเงื่อนไขการค้นหา';
-        els.constellationList.appendChild(empty);
-        return;
-      }
-
       const fragment = document.createDocumentFragment();
-      items.forEach(({ item, status }) => {
+      constellationsMod.CONSTELLATIONS.forEach((item) => {
         const card = document.createElement('article');
         card.className = 'constellation-card';
 
@@ -384,9 +351,7 @@
         titleWrap.append(h3, en);
 
         const badge = document.createElement('span');
-        badge.className = `vis-badge ${status.isVisibleNow ? 'is-visible' : 'is-below'}`;
-        badge.textContent = status.directionLabel;
-
+        badge.className = 'vis-badge';
         top.append(titleWrap, badge);
 
         const meta = document.createElement('p');
@@ -395,11 +360,6 @@
 
         const times = document.createElement('div');
         times.className = 'constellation-times';
-        if (status.circumpolar) {
-          times.textContent = `เห็นได้ตลอดคืน • ขึ้นสูงสุด ${astro.formatTimeHHMM(status.culminationHour)} น.`;
-        } else {
-          times.textContent = `ขึ้น ${astro.formatTimeHHMM(status.riseHour)} • สูงสุด ${astro.formatTimeHHMM(status.culminationHour)} • ตก ${astro.formatTimeHHMM(status.setHour)}`;
-        }
 
         const actionBtn = document.createElement('button');
         actionBtn.type = 'button';
@@ -408,20 +368,101 @@
         actionBtn.addEventListener('click', () => {
           stopTimelapse();
           stopLiveMode();
-          const best = constellationsMod.getBestNighttimeHour(item, dayOfYear, solarEvents);
-          if (state.hemisphere !== item.hemisphere) {
-            setHemisphere(item.hemisphere);
-          }
+          const doy = getCurrentDayOfYear();
+          const best = constellationsMod.getBestNighttimeHour(item, doy, astro.getSolarEvents(doy));
           state.hourDecimal = best.hourDecimal;
+          if (state.hemisphere !== item.hemisphere) {
+            setHemisphere(item.hemisphere, { deferSync: true });
+          }
           syncTargetAngle(true);
-          showToast(`${item.nameTh}: ${astro.formatThaiTimeLabel(best.hourDecimal)} (${best.note})`);
+          showToast(`${item.nameTh} • ${astro.formatThaiTimeLabel(best.hourDecimal)}`, best.note);
         });
 
         card.append(top, meta, times, actionBtn);
         fragment.appendChild(card);
+        constellationCardMap.set(item.id, { item, card, badge, times });
       });
 
+      constellationEmptyEl = document.createElement('p');
+      constellationEmptyEl.className = 'constellation-empty';
+      constellationEmptyEl.textContent = 'ไม่พบกลุ่มดาวที่ตรงกับเงื่อนไขการค้นหา';
+      constellationEmptyEl.hidden = true;
+      fragment.appendChild(constellationEmptyEl);
+
       els.constellationList.appendChild(fragment);
+    }
+
+    function renderConstellations(forceImmediate) {
+      if (!constellationsMod || !els.constellationList) {
+        return;
+      }
+      if (state.activeTabId !== 'tabConstellations') {
+        return;
+      }
+
+      const nowTs = performance.now();
+      if (!forceImmediate && nowTs - lastConstellationRenderTs < 220) {
+        if (!constellationTimer) {
+          constellationTimer = window.setTimeout(() => {
+            constellationTimer = null;
+            if (state.activeTabId === 'tabConstellations') {
+              renderConstellations(true);
+            }
+          }, 220);
+        }
+        return;
+      }
+      lastConstellationRenderTs = nowTs;
+      ensureConstellationCards();
+
+      const dayOfYear = getCurrentDayOfYear();
+      const solarEvents = astro.getSolarEvents(dayOfYear);
+      const isDaylight = state.hourDecimal >= solarEvents.sunrise && state.hourDecimal <= solarEvents.sunset;
+      const query = state.constellationQuery.trim().toLowerCase();
+      let visibleCount = 0;
+
+      constellationCardMap.forEach(({ item, card, badge, times }) => {
+        const status = constellationsMod.getConstellationStatus(item, dayOfYear, state.hourDecimal);
+        const matchesFilter =
+          (state.constellationFilter !== 'visible' || status.isVisibleNow) &&
+          (state.constellationFilter !== 'north' || item.hemisphere === 'north') &&
+          (state.constellationFilter !== 'south' || item.hemisphere === 'south');
+        const matchesQuery =
+          !query ||
+          item.nameTh.toLowerCase().includes(query) ||
+          item.nameEn.toLowerCase().includes(query) ||
+          item.brightStar.toLowerCase().includes(query);
+
+        const show = matchesFilter && matchesQuery;
+        card.hidden = !show;
+        if (!show) {
+          return;
+        }
+        visibleCount += 1;
+
+        if (!status.isVisibleNow) {
+          badge.className = 'vis-badge is-below';
+          badge.textContent = status.directionLabel;
+        } else if (isDaylight) {
+          badge.className = 'vis-badge is-daylight';
+          badge.textContent = 'เหนือขอบฟ้า (กลางวัน)';
+        } else {
+          badge.className = 'vis-badge is-visible';
+          badge.textContent = status.directionLabel;
+        }
+
+        if (status.neverRises) {
+          times.textContent = 'ไม่ปรากฏเหนือขอบฟ้าที่ละติจูดนี้';
+        } else if (status.circumpolar) {
+          times.textContent = `เห็นได้ตลอดคืน • ขึ้นสูงสุด ${astro.formatTimeHHMM(status.culminationHour)} น.`;
+        } else {
+          times.textContent = `ขึ้น ${astro.formatTimeHHMM(status.riseHour)} • สูงสุด ${astro.formatTimeHHMM(status.culminationHour)} • ตก ${astro.formatTimeHHMM(status.setHour)}`;
+        }
+      });
+
+      if (constellationEmptyEl) {
+        constellationEmptyEl.hidden = visibleCount > 0;
+      }
     }
 
     function renderUI(animateDisc) {
@@ -432,7 +473,7 @@
       const isoDate = astro.formatISODate(state.year, state.month, state.day);
       const thaiDateFull = astro.formatThaiDateLabel(state.year, state.month, state.day);
       const thaiDateShort = astro.formatThaiDateShortLabel(state.year, state.month, state.day);
-      const sliderMinutes = Math.round(astro.normalizeHours24(state.hourDecimal) * 60) % 1440;
+      const sliderMinutes = Math.min(1439, Math.round(astro.normalizeHours24(state.hourDecimal) * 60) % 1440);
       const asset = ASSETS[state.hemisphere];
       const solar = astro.getSolarEvents(dayOfYear);
       const lst = astro.getLocalSiderealTime(dayOfYear, state.hourDecimal);
@@ -448,31 +489,45 @@
       els.statusDateTime.textContent = `${thaiDateShort} • ${timeLabel}`;
       els.statusAngle.textContent = `${normalizedAngle.toFixed(1)}°`;
 
-      if (els.dateInput.value !== isoDate) {
+      if (document.activeElement !== els.dateInput && els.dateInput.value !== isoDate) {
         els.dateInput.value = isoDate;
       }
-      if (els.timeInput.value !== timeHHMM) {
+      if (document.activeElement !== els.timeInput && els.timeInput.value !== timeHHMM) {
         els.timeInput.value = timeHHMM;
       }
 
       els.thaiDateReadout.textContent = thaiDateFull;
       els.sliderTimeBadge.textContent = timeLabel;
-      syncRangeVisuals(els.timeSlider, sliderMinutes, 0, 1440, timeLabel);
+      syncRangeVisuals(els.timeSlider, sliderMinutes, 0, 1439, timeLabel);
 
+      const sunriseText = astro.formatTimeHHMM(solar.sunrise);
+      const sunsetText = astro.formatTimeHHMM(solar.sunset);
       if (els.solarSunriseReadout) {
-        els.solarSunriseReadout.textContent = `${astro.formatTimeHHMM(solar.sunrise)} น.`;
-        els.solarSunsetReadout.textContent = `${astro.formatTimeHHMM(solar.sunset)} น.`;
+        els.solarSunriseReadout.textContent = `${sunriseText} น.`;
+        els.solarSunsetReadout.textContent = `${sunsetText} น.`;
         els.solarDuskReadout.textContent = `${astro.formatTimeHHMM(solar.astronomicalDusk)} น.`;
+      }
+      if (els.solarSummaryHint) {
+        els.solarSummaryHint.textContent = `${sunriseText}–${sunsetText}`;
       }
 
       const doyDisplay = Number.isInteger(dayOfYear) ? String(dayOfYear) : dayOfYear.toFixed(1);
+      const lstText = astro.formatTimeHHMM(lst);
       els.dayOfYearReadout.textContent = `${doyDisplay} / 365`;
       els.angleMetricReadout.textContent = `${normalizedAngle.toFixed(1)}°`;
       if (els.lstMetricReadout) {
-        els.lstMetricReadout.textContent = `${astro.formatTimeHHMM(lst)}`;
+        els.lstMetricReadout.textContent = lstText;
+      }
+      if (els.calibrationSummaryHint) {
+        els.calibrationSummaryHint.textContent = `LST ${lstText}`;
       }
 
-      renderConstellations(false);
+      if (state.activeTabId === 'tabConstellations') {
+        renderConstellations(false);
+      }
+      if (state.activeTabId === 'tabQuiz') {
+        updateQuizContextNote();
+      }
     }
 
     function syncTargetAngle(animateDisc) {
@@ -489,7 +544,7 @@
       renderUI(animateDisc);
     }
 
-    function setHemisphere(nextHemisphere) {
+    function setHemisphere(nextHemisphere, options = {}) {
       if (nextHemisphere !== 'north' && nextHemisphere !== 'south') {
         return;
       }
@@ -509,8 +564,25 @@
       els.hemiNorthBtn.setAttribute('aria-pressed', String(nextHemisphere === 'north'));
       els.hemiSouthBtn.setAttribute('aria-pressed', String(nextHemisphere === 'south'));
 
-      syncTargetAngle(false);
+      if (!options.deferSync) {
+        syncTargetAngle(false);
+      }
       syncStageLoadingState();
+    }
+
+    function getActiveSpeedLabel() {
+      const activePill = els.speedPills.find((btn) => btn.getAttribute('aria-pressed') === 'true');
+      return activePill ? activePill.textContent.trim() : `${state.speedHoursPerSec} ชม./วิ`;
+    }
+
+    function updateTimelapseSummaryUI() {
+      if (!els.timelapseSummaryHint) {
+        return;
+      }
+      els.timelapseSummaryHint.textContent = state.isPlaying
+        ? `กำลังเล่น (${getActiveSpeedLabel()})`
+        : 'หยุดอยู่';
+      els.timelapseSummaryHint.classList.toggle('is-active', state.isPlaying);
     }
 
     function stopTimelapse() {
@@ -521,6 +593,7 @@
       els.playPauseBtn.setAttribute('aria-pressed', 'false');
       els.playPauseLabel.textContent = 'เล่นแอนิเมชัน';
       els.playIcon.innerHTML = '<path d="M8 5v14l11-7z"></path>';
+      updateTimelapseSummaryUI();
     }
 
     let lastFrameTs = null;
@@ -566,6 +639,7 @@
       els.playPauseBtn.setAttribute('aria-pressed', 'true');
       els.playPauseLabel.textContent = 'หยุดชั่วคราว';
       els.playIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"></path>';
+      updateTimelapseSummaryUI();
       window.requestAnimationFrame(tickTimelapse);
     }
 
@@ -596,6 +670,10 @@
 
     function startLiveMode() {
       stopTimelapse();
+      if (liveTimer) {
+        window.clearInterval(liveTimer);
+        liveTimer = null;
+      }
       state.isLive = true;
       if (els.liveModeBtn) {
         els.liveModeBtn.setAttribute('aria-pressed', 'true');
@@ -610,6 +688,8 @@
     }
 
     // Tabs Navigation
+    let quizTabInitialized = false;
+
     function activateTab(tabBtn) {
       if (!tabBtn) {
         return;
@@ -626,6 +706,13 @@
       });
       if (tabBtn.id === 'tabConstellations') {
         renderConstellations(true);
+      } else if (tabBtn.id === 'tabQuiz' && quizEngine) {
+        if (!quizTabInitialized) {
+          quizTabInitialized = true;
+          applyQuestionSetup(quizEngine.getCurrentQuestion());
+          showToast('เริ่มแบบฝึกหัดข้อที่ 1', 'ตั้งค่าวันที่และซีกฟ้าตามโจทย์แล้ว');
+        }
+        updateQuizContextNote();
       }
     }
 
@@ -633,10 +720,19 @@
       btn.tabIndex = btn.getAttribute('aria-selected') === 'true' ? 0 : -1;
       btn.addEventListener('click', () => activateTab(btn));
       btn.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        let nextIdx = null;
+        if (e.key === 'ArrowRight') {
+          nextIdx = (idx + 1) % els.panelTabs.length;
+        } else if (e.key === 'ArrowLeft') {
+          nextIdx = (idx - 1 + els.panelTabs.length) % els.panelTabs.length;
+        } else if (e.key === 'Home') {
+          nextIdx = 0;
+        } else if (e.key === 'End') {
+          nextIdx = els.panelTabs.length - 1;
+        }
+        if (nextIdx !== null) {
           e.preventDefault();
-          const dir = e.key === 'ArrowRight' ? 1 : -1;
-          const next = els.panelTabs[(idx + dir + els.panelTabs.length) % els.panelTabs.length];
+          const next = els.panelTabs[nextIdx];
           activateTab(next);
           next.focus();
         }
@@ -645,13 +741,17 @@
 
     // Astronomical Event Presets
     if (els.presetGrid && Array.isArray(astro.ASTRONOMICAL_PRESETS)) {
+      const presetSummaryMeta = els.presetGrid.closest('details')?.querySelector('.summary-meta');
+      if (presetSummaryMeta) {
+        presetSummaryMeta.textContent = `${astro.ASTRONOMICAL_PRESETS.length} เหตุการณ์`;
+      }
       const frag = document.createDocumentFragment();
       astro.ASTRONOMICAL_PRESETS.forEach((preset) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'preset-chip';
         btn.textContent = preset.label;
-        btn.title = preset.note;
+        btn.dataset.tooltip = preset.note;
         btn.addEventListener('click', () => {
           stopTimelapse();
           stopLiveMode();
@@ -659,10 +759,10 @@
           state.day = preset.day;
           state.hourDecimal = preset.hourDecimal;
           if (state.hemisphere !== preset.hemisphere) {
-            setHemisphere(preset.hemisphere);
+            setHemisphere(preset.hemisphere, { deferSync: true });
           }
           syncTargetAngle(true);
-          showToast(preset.note);
+          showToast(preset.label, preset.note);
         });
         frag.appendChild(btn);
       });
@@ -672,11 +772,35 @@
     // Quiz Controller
     const quizEngine = quizMod ? quizMod.createQuizEngine() : null;
 
+    function updateQuizContextNote() {
+      if (!quizEngine || !els.quizContextNote) {
+        return;
+      }
+      const q = quizEngine.getCurrentQuestion();
+      const hemiLabel = state.hemisphere === 'north' ? 'ซีกฟ้าเหนือ' : 'ซีกฟ้าใต้';
+      const dateText = astro.formatThaiDateShortLabel(state.year, state.month, state.day);
+      const timeText = astro.formatThaiTimeLabel(state.hourDecimal);
+      const mismatch =
+        q &&
+        q.setup &&
+        (state.hemisphere !== q.setup.hemisphere ||
+          state.month !== q.setup.month ||
+          state.day !== q.setup.day);
+
+      els.quizContextNote.classList.toggle('is-mismatch', Boolean(mismatch));
+      els.quizContextNote.textContent = mismatch
+        ? `แผนที่ดาวตอนนี้: ${hemiLabel} • ${dateText} • ${timeText} (กดปุ่มรีเซ็ตโจทย์หากต้องการตั้งค่าใหม่)`
+        : `แผนที่ดาวตอนนี้: ${hemiLabel} • ${dateText} • ${timeText}`;
+    }
+
     function updateQuizStatsUI() {
       if (!quizEngine) {
         return;
       }
       const stats = quizEngine.getStats();
+      if (els.quizProgressReadout) {
+        els.quizProgressReadout.textContent = `ข้อ ${stats.index + 1} / ${stats.total}`;
+      }
       els.quizScoreReadout.textContent = `คะแนน: ${stats.score} / ${stats.answered}`;
       els.quizStreakReadout.textContent = `ต่อเนื่อง: ${stats.streak}`;
     }
@@ -692,7 +816,7 @@
       state.day = q.setup.day;
       state.hourDecimal = q.setup.hourDecimal;
       if (state.hemisphere !== q.setup.hemisphere) {
-        setHemisphere(q.setup.hemisphere);
+        setHemisphere(q.setup.hemisphere, { deferSync: true });
       }
       syncTargetAngle(true);
     }
@@ -700,7 +824,7 @@
     function showQuizFeedback(isCorrect, text) {
       els.quizFeedback.hidden = false;
       els.quizFeedback.className = `quiz-feedback ${isCorrect ? 'is-correct' : 'is-wrong'}`;
-      els.quizFeedback.textContent = `${isCorrect ? 'ถูกต้อง! ' : 'ยังไม่ตรง — '}${text}`;
+      els.quizFeedback.textContent = `${isCorrect ? '✓ ถูกต้อง! ' : '✕ ยังไม่ตรง — '}${text}`;
     }
 
     function renderQuizQuestion(shouldApplySetup) {
@@ -714,14 +838,23 @@
 
       els.quizTitle.textContent = q.title;
       els.quizPrompt.textContent = q.prompt;
-      els.quizHint.textContent = q.hint ? `คำใบ้: ${q.hint}` : '';
+      els.quizHint.textContent = q.hint || '';
+      if (els.quizHintDetails) {
+        els.quizHintDetails.open = false;
+        els.quizHintDetails.hidden = !q.hint;
+      }
       els.quizFeedback.hidden = true;
       els.quizFeedback.textContent = '';
       els.quizChoices.innerHTML = '';
 
+      const existingRecord = quizEngine.getAnswerRecord(q.id);
+
       if (q.type === 'rotate') {
         els.quizCheckRotateBtn.hidden = false;
         els.quizCheckRotateBtn.disabled = false;
+        if (existingRecord) {
+          showQuizFeedback(existingRecord.correct, existingRecord.explanation);
+        }
       } else {
         els.quizCheckRotateBtn.hidden = true;
         const frag = document.createDocumentFragment();
@@ -730,15 +863,30 @@
           btn.type = 'button';
           btn.className = 'btn quiz-choice-btn';
           btn.textContent = choiceText;
+
+          if (existingRecord) {
+            btn.disabled = true;
+            if (choiceIdx === existingRecord.correctIndex) {
+              btn.classList.add('is-correct');
+              btn.textContent = `✓ ${choiceText}`;
+            } else if (choiceIdx === existingRecord.choiceIndex && !existingRecord.correct) {
+              btn.classList.add('is-wrong');
+              btn.textContent = `✕ ${choiceText}`;
+            }
+          }
+
           btn.addEventListener('click', () => {
             const res = quizEngine.checkChoiceAnswer(choiceIdx);
             const allBtns = Array.from(els.quizChoices.querySelectorAll('.quiz-choice-btn'));
             allBtns.forEach((b, i) => {
               b.disabled = true;
+              const raw = q.choices[i];
               if (i === res.correctIndex) {
                 b.classList.add('is-correct');
+                b.textContent = `✓ ${raw}`;
               } else if (i === choiceIdx && !res.correct) {
                 b.classList.add('is-wrong');
+                b.textContent = `✕ ${raw}`;
               }
             });
             showQuizFeedback(res.correct, res.explanation);
@@ -747,9 +895,13 @@
           frag.appendChild(btn);
         });
         els.quizChoices.appendChild(frag);
+        if (existingRecord) {
+          showQuizFeedback(existingRecord.correct, existingRecord.explanation);
+        }
       }
 
       updateQuizStatsUI();
+      updateQuizContextNote();
     }
 
     if (quizEngine) {
@@ -758,6 +910,20 @@
         showQuizFeedback(res.correct, res.explanation);
         updateQuizStatsUI();
       });
+
+      if (els.quizPrevBtn) {
+        els.quizPrevBtn.addEventListener('click', () => {
+          quizEngine.prevQuestion();
+          renderQuizQuestion(true);
+        });
+      }
+
+      if (els.quizApplySetupBtn) {
+        els.quizApplySetupBtn.addEventListener('click', () => {
+          applyQuestionSetup(quizEngine.getCurrentQuestion());
+          showToast('ตั้งค่าแผนที่ดาวตามโจทย์ข้อนี้แล้ว');
+        });
+      }
 
       els.quizNextBtn.addEventListener('click', () => {
         quizEngine.nextQuestion();
@@ -809,6 +975,11 @@
     els.hemiNorthBtn.addEventListener('click', () => setHemisphere('north'));
     els.hemiSouthBtn.addEventListener('click', () => setHemisphere('south'));
 
+    els.dateInput.addEventListener('focus', () => {
+      stopTimelapse();
+      stopLiveMode();
+    });
+
     els.dateInput.addEventListener('change', () => {
       if (!els.dateInput.value) {
         return;
@@ -823,6 +994,11 @@
       state.month = parts[1];
       state.day = parts[2];
       syncTargetAngle(true);
+    });
+
+    els.timeInput.addEventListener('focus', () => {
+      stopTimelapse();
+      stopLiveMode();
     });
 
     els.timeInput.addEventListener('change', () => {
@@ -917,6 +1093,7 @@
         els.speedPills.forEach((btn) => {
           btn.setAttribute('aria-pressed', String(btn === pill));
         });
+        updateTimelapseSummaryUI();
       });
     });
 
@@ -1043,7 +1220,8 @@
     if (els.shareLinkBtn) {
       els.shareLinkBtn.addEventListener('click', async () => {
         const query = astro.serializeSkyParams(state);
-        const shareUrl = `${window.location.origin}${window.location.pathname}${query}`;
+        const baseUrl = window.location.href.split(/[?#]/)[0];
+        const shareUrl = `${baseUrl}${query}`;
         try {
           window.history.replaceState(null, '', query);
         } catch (_) {
@@ -1070,6 +1248,24 @@
     els.resetViewBtn.addEventListener('click', () => viewportCtrl.resetView());
     els.gridToggleBtn.addEventListener('click', () => applyGridVisibility(!state.showGrid));
 
+    if (els.togglePanelBtn && els.workspace) {
+      els.togglePanelBtn.addEventListener('click', () => {
+        const collapsed = els.workspace.dataset.panelCollapsed === 'true';
+        const nextCollapsed = !collapsed;
+        if (nextCollapsed) {
+          els.workspace.dataset.panelCollapsed = 'true';
+        } else {
+          delete els.workspace.dataset.panelCollapsed;
+        }
+        els.togglePanelBtn.setAttribute('aria-expanded', String(!nextCollapsed));
+        const label = nextCollapsed ? 'แสดงแผงควบคุม' : 'ซ่อนแผงควบคุม';
+        els.togglePanelBtn.setAttribute('aria-label', label);
+        els.togglePanelBtn.setAttribute('data-tooltip', label);
+        showToast(nextCollapsed ? 'ซ่อนแผงควบคุมแล้ว' : 'แสดงแผงควบคุมแล้ว');
+        window.dispatchEvent(new Event('resize'));
+      });
+    }
+
     // Guide Modal
     els.openGuideBtn.addEventListener('click', () => {
       els.guideDialog.showModal();
@@ -1094,10 +1290,41 @@
 
     // PWA Service Worker & Install Prompt
     let deferredInstallPrompt = null;
+    const isStandalone =
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    function updatePwaInstallGuide() {
+      if (!els.pwaInstallGuide) {
+        return;
+      }
+      if (isStandalone) {
+        els.pwaInstallGuide.textContent = 'กำลังใช้งานในโหมดแอปที่ติดตั้งแล้ว';
+      } else if (isIOS) {
+        els.pwaInstallGuide.textContent = 'บน iPhone / iPad: เปิดใน Safari แล้วกดปุ่ม แชร์ (Share) → เพิ่มไปยังหน้าจอโฮม';
+      } else if (deferredInstallPrompt) {
+        els.pwaInstallGuide.textContent = 'พร้อมติดตั้งเป็นแอปบนอุปกรณ์นี้แล้ว';
+      } else {
+        els.pwaInstallGuide.textContent = 'บน Android / คอมพิวเตอร์: เปิดใน Chrome หรือ Edge แล้วกดเมนู ⋮ → ติดตั้งแอป (Install app)';
+      }
+    }
+
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloadingForSw = false;
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloadingForSw) {
+          reloadingForSw = true;
+          window.location.reload();
+        }
+      });
+
       navigator.serviceWorker
         .register('./sw.js')
-        .then(() => {
+        .then((registration) => {
+          registration.update().catch(() => {});
           if (els.pwaStatusText) {
             els.pwaStatusText.textContent = 'พร้อมใช้งานแบบออฟไลน์แล้ว (แคชแผนที่ดาวเรียบร้อย)';
           }
@@ -1111,17 +1338,31 @@
       els.pwaStatusText.textContent = 'เปิดผ่าน HTTPS หรือ GitHub Pages เพื่อเปิดใช้โหมดออฟไลน์และติดตั้งเป็นแอป';
     }
 
+    updatePwaInstallGuide();
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      if (els.installAppBtn) {
+      if (els.installAppBtn && !isStandalone) {
         els.installAppBtn.hidden = false;
+      }
+      updatePwaInstallGuide();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (els.installAppBtn) {
+        els.installAppBtn.hidden = true;
+      }
+      if (els.pwaInstallGuide) {
+        els.pwaInstallGuide.textContent = 'ติดตั้งแอปลงอุปกรณ์เรียบร้อยแล้ว';
       }
     });
 
     if (els.installAppBtn) {
       els.installAppBtn.addEventListener('click', async () => {
         if (!deferredInstallPrompt) {
+          showToast('ติดตั้งผ่านเมนูเบราว์เซอร์', isIOS ? 'ใน Safari กด แชร์ → เพิ่มไปยังหน้าจอโฮม' : 'กดเมนู ⋮ ของ Chrome แล้วเลือก "ติดตั้งแอป"');
           return;
         }
         deferredInstallPrompt.prompt();
@@ -1131,6 +1372,7 @@
           showToast('ติดตั้งแอปแผนที่ดาวเรียบร้อย');
         }
         deferredInstallPrompt = null;
+        updatePwaInstallGuide();
       });
     }
 
