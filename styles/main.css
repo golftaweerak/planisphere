@@ -123,6 +123,7 @@ button:disabled {
   font-size: clamp(1rem, 1.4vw, 1.2rem);
   font-weight: 700;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .latitude-badge {
@@ -534,6 +535,159 @@ button:disabled {
   background: rgba(239, 68, 68, 0.18);
 }
 
+.stage-transport-btn[aria-pressed="true"] {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+[data-theme="night-vision"] .stage-transport-btn[aria-pressed="true"] {
+  background: rgba(239, 68, 68, 0.22);
+}
+
+.stage-rate-pill {
+  min-height: 34px;
+  min-width: 2.5rem;
+  padding: 0 0.55rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.stage-rate-pill:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+.stage-rate-pill.is-fast {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.stage-rate-pill.is-reverse {
+  background: rgba(251, 146, 60, 0.18);
+  border-color: rgba(251, 146, 60, 0.72);
+  color: #fdba74;
+}
+
+[data-theme="night-vision"] .stage-rate-pill.is-fast,
+[data-theme="night-vision"] .stage-rate-pill.is-reverse {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.fs-only-btn {
+  display: none;
+  white-space: nowrap;
+}
+
+:root:fullscreen .app-header,
+:root:fullscreen .control-panel,
+body.is-pseudo-fullscreen .app-header,
+body.is-pseudo-fullscreen .control-panel {
+  display: none;
+}
+
+body.is-pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  overflow: hidden;
+  background: var(--bg-space);
+}
+
+:root:fullscreen .workspace,
+body.is-pseudo-fullscreen .workspace {
+  grid-template-columns: 1fr;
+  max-width: none;
+  height: 100dvh;
+  padding:
+    max(0.5rem, env(safe-area-inset-top))
+    max(0.65rem, env(safe-area-inset-right))
+    max(0.65rem, env(safe-area-inset-bottom))
+    max(0.65rem, env(safe-area-inset-left));
+}
+
+:root:fullscreen .planisphere-camera,
+body.is-pseudo-fullscreen .planisphere-camera {
+  width: min(calc(100dvh - 8.5rem), 94cqi, 900px);
+}
+
+:root:fullscreen .fs-only-btn,
+body.is-pseudo-fullscreen .fs-only-btn {
+  display: inline-flex;
+}
+
+/* Superscript HMS Typography & KaTeX */
+.hms-group {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hms-sup {
+  font-family: var(--font-sans);
+  font-size: 0.68em;
+  font-weight: 600;
+  line-height: 0;
+  position: relative;
+  top: -0.38em;
+  vertical-align: baseline;
+  margin-left: 0.04em;
+  opacity: 0.9;
+}
+
+.calibration-formula {
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: rgba(5, 8, 20, 0.58);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-width: 0;
+  max-width: 100%;
+}
+
+[data-theme="night-vision"] .calibration-formula {
+  background: rgba(16, 3, 3, 0.75);
+}
+
+.calibration-formula.has-latex {
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  color: var(--text-primary);
+}
+
+.katex .text,
+.katex .mord.text {
+  font-family: var(--font-sans);
+}
+
+.calibration-formula .katex-display {
+  margin: 0.15em 0;
+  text-align: left;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
+.calibration-formula .katex-display > .katex {
+  text-align: left;
+  display: inline-block;
+}
+
 .stage-hint {
   margin: 0;
   font-size: 0.8rem;
@@ -725,12 +879,14 @@ details.panel-accordion[open] > summary.accordion-summary::after {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-primary);
+  text-wrap: balance;
 }
 
 .panel-subnote {
   margin: 0;
   font-size: 0.8rem;
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
 /* Segmented Hemisphere Switcher */
@@ -757,6 +913,7 @@ details.panel-accordion[open] > summary.accordion-summary::after {
   color: var(--text-secondary);
   font-size: 0.88rem;
   font-weight: 600;
+  white-space: nowrap;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
   user-select: none;
 }
@@ -974,6 +1131,7 @@ input[type="range"].time-slider:focus-visible {
   color: var(--text-secondary);
   font-size: 0.76rem;
   font-weight: 600;
+  white-space: nowrap;
   user-select: none;
 }
 
@@ -1083,6 +1241,7 @@ input[type="range"].time-slider:focus-visible {
   color: var(--text-secondary);
   font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
   user-select: none;
 }
@@ -1116,6 +1275,7 @@ input[type="range"].time-slider:focus-visible {
   color: var(--text-secondary);
   font-size: 0.74rem;
   font-weight: 600;
+  white-space: nowrap;
   user-select: none;
 }
 
@@ -1271,12 +1431,14 @@ input[type="range"].time-slider:focus-visible {
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--accent-gold);
+  text-wrap: balance;
 }
 
 .quiz-q-prompt {
   margin: 0;
   font-size: 0.92rem;
   color: var(--text-primary);
+  text-wrap: pretty;
 }
 
 .quiz-q-hint {
@@ -1327,6 +1489,7 @@ input[type="range"].time-slider:focus-visible {
   text-align: left;
   padding: 0.6rem 0.85rem;
   height: auto;
+  text-wrap: pretty;
 }
 
 .quiz-choice-btn.is-correct {
@@ -1612,6 +1775,7 @@ dialog.guide-dialog::backdrop {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
+  text-wrap: balance;
 }
 
 .dialog-body {
@@ -1644,6 +1808,7 @@ dialog.guide-dialog::backdrop {
   margin: 0;
   font-size: 0.9rem;
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
 .dialog-footer {
@@ -1706,6 +1871,36 @@ dialog.guide-dialog::backdrop {
 
   .calibration-grid .metric-box:last-child {
     grid-column: 1 / -1;
+  }
+
+  .stage-toolbar {
+    width: 100%;
+    padding: 0.3rem 0.4rem;
+    gap: 0.28rem;
+  }
+
+  .toolbar-divider {
+    display: none;
+  }
+
+  .stage-toolbar .btn-icon {
+    width: 36px;
+    min-height: 36px;
+  }
+
+  .stage-toolbar .btn-compact,
+  .stage-toolbar .mode-btn {
+    min-height: 36px;
+    padding: 0 0.55rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .stage-rate-pill {
+    min-height: 34px;
+    min-width: 2.2rem;
+    padding: 0 0.45rem;
+    font-size: 0.74rem;
   }
 }
 

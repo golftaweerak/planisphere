@@ -122,6 +122,20 @@
     return `${formatTimeHHMM(hourDecimal)} น.`;
   }
 
+  function formatLstHms(hourDecimal) {
+    const totalMinutes = Math.round(normalizeHours24(hourDecimal) * 60) % 1440;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m`;
+  }
+
+  function formatLstTex(hourDecimal) {
+    const totalMinutes = Math.round(normalizeHours24(hourDecimal) * 60) % 1440;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${String(hours).padStart(2, '0')}^{\\mathrm{h}}\\,${String(minutes).padStart(2, '0')}^{\\mathrm{m}}`;
+  }
+
   function formatThaiDateLabel(year, month, day) {
     const monthName = THAI_MONTHS[month - 1] || '';
     return `${day} ${monthName} ${year + 543}`;
@@ -298,6 +312,16 @@
       result.showGrid = grid === '1';
     }
 
+    const tab = params.get('tab');
+    if (tab === 'control' || tab === 'constellations' || tab === 'quiz' || tab === 'field') {
+      result.tab = tab;
+    }
+
+    const nv = params.get('nv');
+    if (nv === '0' || nv === '1') {
+      result.nightVision = nv === '1';
+    }
+
     return result;
   }
 
@@ -307,6 +331,19 @@
     params.set('time', formatTimeHHMM(stateObj.hourDecimal));
     params.set('hemi', stateObj.hemisphere === 'south' ? 'south' : 'north');
     params.set('grid', stateObj.showGrid ? '1' : '0');
+    const tabMap = {
+      tabControl: 'control',
+      tabConstellations: 'constellations',
+      tabQuiz: 'quiz',
+      tabField: 'field'
+    };
+    const tabSlug = stateObj.activeTab || tabMap[stateObj.activeTabId];
+    if (tabSlug && tabSlug !== 'control' && (tabSlug === 'constellations' || tabSlug === 'quiz' || tabSlug === 'field')) {
+      params.set('tab', tabSlug);
+    }
+    if (stateObj.nightVision === true) {
+      params.set('nv', '1');
+    }
     return `?${params.toString()}`;
   }
 
@@ -339,6 +376,8 @@
     serializeSkyParams,
     formatTimeHHMM,
     formatThaiTimeLabel,
+    formatLstHms,
+    formatLstTex,
     formatThaiDateLabel,
     formatThaiDateShortLabel,
     formatISODate

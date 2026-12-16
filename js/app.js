@@ -11,7 +11,7 @@
       tip: 'คำแนะนำ: หันหน้าไปทางทิศเหนือ แล้วยกแผนที่ดาวขึ้นเทียบท้องฟ้า'
     },
     south: {
-      disc: './assets/star-map-2.webp',
+      disc: './assets/star-map-2.webp?v=4',
       scale: './assets/scale-2.webp',
       mask: './assets/star-map-b-2.webp',
       discAlt: 'แผ่นดาวซีกฟ้าใต้พร้อมเส้นกลุ่มดาวและวงวันที่',
@@ -56,10 +56,25 @@
     const viewportMod = window.PlanisphereViewport;
     const constellationsMod = window.PlanisphereConstellations;
     const quizMod = window.PlanisphereQuiz;
+    const mathRender = window.PlanisphereMath || null;
 
     if (!astro || !viewportMod) {
       return;
     }
+
+    const SPEED_STEPS = [0.25, 1, 2, 4];
+    const TAB_ID_TO_SLUG = {
+      tabControl: 'control',
+      tabConstellations: 'constellations',
+      tabQuiz: 'quiz',
+      tabField: 'field'
+    };
+    const TAB_SLUG_TO_ID = {
+      control: 'tabControl',
+      constellations: 'tabConstellations',
+      quiz: 'tabQuiz',
+      field: 'tabField'
+    };
 
     const now = new Date();
     const urlOverrides = astro.parseSkyParams(window.location.search);
@@ -74,7 +89,11 @@
       isPlaying: false,
       isLive: false,
       speedHoursPerSec: 1,
-      nightVision: readStorage(NIGHT_VISION_KEY, 'false') === 'true',
+      timeDir: 1,
+      nightVision:
+        urlOverrides.nightVision !== undefined
+          ? urlOverrides.nightVision
+          : readStorage(NIGHT_VISION_KEY, 'false') === 'true',
       showGrid:
         urlOverrides.showGrid !== undefined
           ? urlOverrides.showGrid
@@ -122,7 +141,14 @@
       playPauseBtn: document.getElementById('playPauseBtn'),
       playPauseLabel: document.getElementById('playPauseLabel'),
       playIcon: document.getElementById('playIcon'),
+      playIconPath: document.getElementById('playIconPath'),
       speedPills: Array.from(document.querySelectorAll('.speed-pill')),
+      stageRewindBtn: document.getElementById('stageRewindBtn'),
+      stagePlayPauseBtn: document.getElementById('stagePlayPauseBtn'),
+      stagePlayIconPath: document.getElementById('stagePlayIconPath'),
+      stageForwardBtn: document.getElementById('stageForwardBtn'),
+      stageRatePill: document.getElementById('stageRatePill'),
+      stageExitFsBtn: document.getElementById('stageExitFsBtn'),
       presetGrid: document.getElementById('presetGrid'),
       dayOfYearReadout: document.getElementById('dayOfYearReadout'),
       angleMetricReadout: document.getElementById('angleMetricReadout'),
@@ -512,14 +538,14 @@
       }
 
       const doyDisplay = Number.isInteger(dayOfYear) ? String(dayOfYear) : dayOfYear.toFixed(1);
-      const lstText = astro.formatTimeHHMM(lst);
+      const lstHms = astro.formatLstHms(lst);
       els.dayOfYearReadout.textContent = `${doyDisplay} / 365`;
       els.angleMetricReadout.textContent = `${normalizedAngle.toFixed(1)}°`;
       if (els.lstMetricReadout) {
-        els.lstMetricReadout.textContent = lstText;
+        setHmsText(els.lstMetricReadout, lstHms);
       }
       if (els.calibrationSummaryHint) {
-        els.calibrationSummaryHint.textContent = `LST ${lstText}`;
+        setHmsText(els.calibrationSummaryHint, `LST ${lstHms}`);
       }
 
       if (state.activeTabId === 'tabConstellations') {
@@ -570,8 +596,19 @@
       syncStageLoadingState();
     }
 
+    function setHmsText(node, rawText) {
+      if (!node) {
+        return;
+      }
+      if (mathRender && typeof mathRender.setHmsRichText === 'function') {
+        mathRender.setHmsRichText(node, rawText);
+      } else {
+        node.textContent = rawText;
+      }
+    }
+
     function getActiveSpeedLabel() {
-      const activePill = els.speedPills.find((btn) => btn.getAttribute('aria-pressed') === 'true');
+      const activePill = els.speedPills.find((btn) => Number(btn.dataset.speed) === state.speedHoursPerSec);
       return activePill ? activePill.textContent.trim() : `${state.speedHoursPerSec} ชม./วิ`;
     }
 
@@ -579,10 +616,44 @@
       if (!els.timelapseSummaryHint) {
         return;
       }
-      els.timelapseSummaryHint.textContent = state.isPlaying
-        ? `กำลังเล่น (${getActiveSpeedLabel()})`
-        : 'หยุดอยู่';
+      if (state.isPlaying) {
+        els.timelapseSummaryHint.textContent =
+          state.timeDir < 0
+            ? `กำลังเล่นย้อนกลับ (${getActiveSpeedLabel()})`
+            : `กำลังเล่น (${getActiveSpeedLabel()})`;
+      } else {
+        els.timelapseSummaryHint.textContent = 'หยุดอยู่';
+      }
       els.timelapseSummaryHint.classList.toggle('is-active', state.isPlaying);
+    }
+
+    function syncTransportUI() {
+      const iconD = state.isPlaying ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z';
+      if (els.playPauseBtn) {
+        els.playPauseBtn.setAttribute('aria-pressed', String(state.isPlaying));
+      }
+      if (els.playPauseLabel) {
+        els.playPauseLabel.textContent = state.isPlaying ? 'หยุดชั่วคราว' : 'เล่นแอนิเมชัน';
+      }
+      if (els.playIconPath) {
+        els.playIconPath.setAttribute('d', iconD);
+      }
+      if (els.stagePlayPauseBtn) {
+        els.stagePlayPauseBtn.setAttribute('aria-pressed', String(state.isPlaying));
+      }
+      if (els.stagePlayIconPath) {
+        els.stagePlayIconPath.setAttribute('d', iconD);
+      }
+      if (els.stageRatePill) {
+        const multTxt = state.speedHoursPerSec === 0.25 ? '¼×' : `${state.speedHoursPerSec}×`;
+        els.stageRatePill.textContent = `${state.timeDir < 0 ? '−' : ''}${multTxt}`;
+        els.stageRatePill.classList.toggle('is-fast', state.timeDir > 0 && state.speedHoursPerSec > 1);
+        els.stageRatePill.classList.toggle('is-reverse', state.timeDir < 0);
+      }
+      els.speedPills.forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(Number(btn.dataset.speed) === state.speedHoursPerSec));
+      });
+      updateTimelapseSummaryUI();
     }
 
     function stopTimelapse() {
@@ -590,10 +661,7 @@
         return;
       }
       state.isPlaying = false;
-      els.playPauseBtn.setAttribute('aria-pressed', 'false');
-      els.playPauseLabel.textContent = 'เล่นแอนิเมชัน';
-      els.playIcon.innerHTML = '<path d="M8 5v14l11-7z"></path>';
-      updateTimelapseSummaryUI();
+      syncTransportUI();
     }
 
     let lastFrameTs = null;
@@ -604,7 +672,7 @@
       }
       if (lastFrameTs !== null) {
         const dtSec = Math.min(0.1, (ts - lastFrameTs) / 1000);
-        const deltaHours = dtSec * state.speedHoursPerSec;
+        const deltaHours = dtSec * state.speedHoursPerSec * state.timeDir;
         const stepped = astro.stepDateTime(
           state.year,
           state.month,
@@ -631,16 +699,29 @@
 
     function startTimelapse() {
       if (state.isPlaying) {
+        syncTransportUI();
         return;
       }
       stopLiveMode();
       state.isPlaying = true;
       lastFrameTs = null;
-      els.playPauseBtn.setAttribute('aria-pressed', 'true');
-      els.playPauseLabel.textContent = 'หยุดชั่วคราว';
-      els.playIcon.innerHTML = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"></path>';
-      updateTimelapseSummaryUI();
+      syncTransportUI();
       window.requestAnimationFrame(tickTimelapse);
+    }
+
+    function stepTransportDirection(dir) {
+      if (!state.isPlaying || state.timeDir !== dir) {
+        state.timeDir = dir;
+        if (!SPEED_STEPS.includes(state.speedHoursPerSec)) {
+          state.speedHoursPerSec = 1;
+        }
+        startTimelapse();
+        return;
+      }
+      const idx = SPEED_STEPS.indexOf(state.speedHoursPerSec);
+      const nextIdx = idx < 0 ? 1 : (idx + 1) % SPEED_STEPS.length;
+      state.speedHoursPerSec = SPEED_STEPS[nextIdx];
+      syncTransportUI();
     }
 
     // Live Real-Time Sync
@@ -845,7 +926,7 @@
       }
       els.quizFeedback.hidden = true;
       els.quizFeedback.textContent = '';
-      els.quizChoices.innerHTML = '';
+      els.quizChoices.replaceChildren();
 
       const existingRecord = quizEngine.getAnswerRecord(q.id);
 
@@ -1090,12 +1171,32 @@
           return;
         }
         state.speedHoursPerSec = speed;
-        els.speedPills.forEach((btn) => {
-          btn.setAttribute('aria-pressed', String(btn === pill));
-        });
-        updateTimelapseSummaryUI();
+        syncTransportUI();
       });
     });
+
+    if (els.stagePlayPauseBtn) {
+      els.stagePlayPauseBtn.addEventListener('click', () => {
+        if (state.isPlaying) {
+          stopTimelapse();
+        } else {
+          startTimelapse();
+        }
+      });
+    }
+    if (els.stageForwardBtn) {
+      els.stageForwardBtn.addEventListener('click', () => stepTransportDirection(1));
+    }
+    if (els.stageRewindBtn) {
+      els.stageRewindBtn.addEventListener('click', () => stepTransportDirection(-1));
+    }
+    if (els.stageRatePill) {
+      els.stageRatePill.addEventListener('click', () => {
+        state.timeDir = 1;
+        state.speedHoursPerSec = 1;
+        syncTransportUI();
+      });
+    }
 
     // Constellation Search & Filters
     if (els.constellationSearch) {
@@ -1127,8 +1228,20 @@
       });
     }
 
+    function isNativeFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function isPseudoFullscreen() {
+      return document.body.classList.contains('is-pseudo-fullscreen');
+    }
+
+    function isAnyFullscreen() {
+      return isNativeFullscreen() || isPseudoFullscreen();
+    }
+
     function syncFullscreenButtons() {
-      const isFs = Boolean(document.fullscreenElement);
+      const isFs = isAnyFullscreen();
       if (els.fullscreenBtn) {
         els.fullscreenBtn.setAttribute('aria-pressed', String(isFs));
       }
@@ -1136,19 +1249,48 @@
         els.fieldFullscreenBtn.setAttribute('aria-pressed', String(isFs));
         els.fieldFullscreenBtn.textContent = isFs ? 'ออกจากเต็มจอ' : 'เปิดเต็มจอ';
       }
+      if (els.stageExitFsBtn) {
+        els.stageExitFsBtn.setAttribute('aria-hidden', String(!isFs));
+      }
+    }
+
+    function enterPseudoFullscreen() {
+      document.body.classList.add('is-pseudo-fullscreen');
+      syncFullscreenButtons();
+      window.dispatchEvent(new Event('resize'));
+    }
+
+    function exitPseudoFullscreen() {
+      if (!isPseudoFullscreen()) {
+        return;
+      }
+      document.body.classList.remove('is-pseudo-fullscreen');
+      syncFullscreenButtons();
+      window.dispatchEvent(new Event('resize'));
+    }
+
+    function exitAnyFullscreen() {
+      if (isNativeFullscreen()) {
+        if (typeof document.exitFullscreen === 'function') {
+          document.exitFullscreen().catch(() => {});
+        } else if (typeof document.webkitExitFullscreen === 'function') {
+          document.webkitExitFullscreen();
+        }
+      }
+      exitPseudoFullscreen();
     }
 
     function toggleFullscreen() {
-      if (!document.fullscreenEnabled) {
-        showToast('เบราว์เซอร์นี้ไม่รองรับโหมดเต็มจอ');
+      if (isAnyFullscreen()) {
+        exitAnyFullscreen();
         return;
       }
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else {
+      if (document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function') {
         document.documentElement.requestFullscreen().catch(() => {
-          showToast('ไม่สามารถเปิดโหมดเต็มจอได้');
+          enterPseudoFullscreen();
         });
+      } else {
+        enterPseudoFullscreen();
       }
     }
 
@@ -1158,7 +1300,48 @@
     if (els.fieldFullscreenBtn) {
       els.fieldFullscreenBtn.addEventListener('click', toggleFullscreen);
     }
-    document.addEventListener('fullscreenchange', syncFullscreenButtons);
+    if (els.stageExitFsBtn) {
+      els.stageExitFsBtn.addEventListener('click', exitAnyFullscreen);
+    }
+    document.addEventListener('fullscreenchange', () => {
+      syncFullscreenButtons();
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (els.guideDialog && els.guideDialog.open) {
+          return;
+        }
+        if (isAnyFullscreen()) {
+          e.preventDefault();
+          exitAnyFullscreen();
+        }
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      const active = document.activeElement;
+      const tag = active ? active.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (active && active.isContentEditable)) {
+        return;
+      }
+      if (els.guideDialog && els.guideDialog.open) {
+        return;
+      }
+      if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        if (state.isPlaying) {
+          stopTimelapse();
+        } else {
+          startTimelapse();
+        }
+      }
+    });
 
     // Wake Lock
     let wakeLockSentinel = null;
@@ -1219,13 +1402,18 @@
     // Shareable URL
     if (els.shareLinkBtn) {
       els.shareLinkBtn.addEventListener('click', async () => {
-        const query = astro.serializeSkyParams(state);
+        const query = astro.serializeSkyParams({
+          ...state,
+          activeTab: TAB_ID_TO_SLUG[state.activeTabId] || 'control'
+        });
         const baseUrl = window.location.href.split(/[?#]/)[0];
         const shareUrl = `${baseUrl}${query}`;
         try {
-          window.history.replaceState(null, '', query);
+          if (window.location.protocol !== 'file:') {
+            window.history.replaceState(null, '', query);
+          }
         } catch (_) {
-          // Ignore replaceState issues on file://
+          // Ignore replaceState issues
         }
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           try {
@@ -1233,10 +1421,24 @@
             showToast('คัดลอกลิงก์วัน-เวลาท้องฟ้านี้แล้ว');
             return;
           } catch (_) {
-            // Fall through to prompt fallback
+            // Fall through to hidden textarea fallback
           }
         }
-        window.prompt('คัดลอกลิงก์ด้านล่างเพื่อแชร์:', shareUrl);
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('คัดลอกลิงก์วัน-เวลาท้องฟ้านี้แล้ว');
+        } catch (_) {
+          showToast('อัปเดตลิงก์บนแถบ URL แล้ว');
+        } finally {
+          ta.remove();
+        }
       });
     }
 
@@ -1390,8 +1592,18 @@
     applyNightVision(state.nightVision);
     applyGridVisibility(state.showGrid);
     applyDimmer(state.dimmer);
+    syncTransportUI();
     syncFullscreenButtons();
+    if (mathRender && typeof mathRender.renderStaticMath === 'function') {
+      mathRender.renderStaticMath(document);
+    }
     syncTargetAngle(false);
+    if (urlOverrides.tab && TAB_SLUG_TO_ID[urlOverrides.tab]) {
+      const targetTabBtn = document.getElementById(TAB_SLUG_TO_ID[urlOverrides.tab]);
+      if (targetTabBtn) {
+        activateTab(targetTabBtn);
+      }
+    }
     syncStageLoadingState(scheduleSecondaryPreload);
   }
 

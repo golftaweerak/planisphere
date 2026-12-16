@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const astro = require('../js/astronomy.js');
 const constellationsMod = require('../js/constellations.js');
 const quizMod = require('../js/quiz.js');
+const mathRender = require('../js/math-render.js');
 
 function assertNear(actual, expected, eps = 1e-9) {
   assert.ok(
@@ -293,4 +294,42 @@ test('quiz navigation (prev/next), score cap, midnight diff, and Q2/Q6/Q7 calibr
   const stats = engine.getStats();
   assert.equal(stats.score, total);
   assert.equal(stats.answered, total);
+});
+
+test('formatLstHms, formatLstTex, and parseHmsSegments support superscript LST formatting', () => {
+  assert.equal(astro.formatLstHms(14 + 25 / 60), '14h 25m');
+  assert.equal(astro.formatLstTex(14 + 25 / 60), '14^{\\mathrm{h}}\\,25^{\\mathrm{m}}');
+  assert.deepEqual(mathRender.parseHmsSegments('LST 14h 25m'), [
+    { type: 'text', value: 'LST ' },
+    { type: 'hms', h: '14', m: '25', s: null }
+  ]);
+});
+
+test('reverse stepDateTime rolls back cleanly across midnight and Jan 1 boundary', () => {
+  const prevNight = astro.stepDateTime(2026, 1, 1, 0.5, -1.5);
+  assert.equal(prevNight.year, 2025);
+  assert.equal(prevNight.month, 12);
+  assert.equal(prevNight.day, 31);
+  assertNear(prevNight.hourDecimal, 23.0, 1e-9);
+});
+
+test('extended parseSkyParams and serializeSkyParams handle tab and nv safely', () => {
+  const qs = astro.serializeSkyParams({
+    year: 2026,
+    month: 12,
+    day: 21,
+    hourDecimal: 20.0,
+    hemisphere: 'south',
+    showGrid: true,
+    activeTab: 'constellations',
+    nightVision: true
+  });
+  const parsed = astro.parseSkyParams(qs);
+  assert.equal(parsed.hemisphere, 'south');
+  assert.equal(parsed.tab, 'constellations');
+  assert.equal(parsed.nightVision, true);
+
+  const sanitized = astro.parseSkyParams('?tab=evil&nv=yes');
+  assert.equal(sanitized.tab, undefined);
+  assert.equal(sanitized.nightVision, undefined);
 });

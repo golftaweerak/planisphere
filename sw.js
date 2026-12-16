@@ -1,4 +1,4 @@
-const CACHE_NAME = 'planisphere-v2';
+const CACHE_NAME = 'planisphere-v4';
 
 const PRECACHE_URLS = [
   './',
@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
   './js/quiz.js',
   './js/viewport.js',
   './js/tooltip.js',
+  './js/math-render.js',
   './js/app.js',
   './assets/star-map-1.webp',
   './assets/star-map-b-1.webp',
@@ -64,7 +65,7 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)));
           }
           return response;
         })
@@ -79,7 +80,7 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy)));
           }
           return response;
         })
@@ -96,7 +97,7 @@ self.addEventListener('fetch', (event) => {
       return fetch(request).then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy)));
         }
         return response;
       });
