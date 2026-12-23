@@ -25,7 +25,7 @@
     integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <link rel="stylesheet" href="./styles/tokens.css?v=5">
   <link rel="stylesheet" href="./styles/main.css?v=5">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=3">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=4">
 
   <style>
     /* ==========================================================================
@@ -158,12 +158,12 @@
       width: max-content !important;
       max-width: calc(100% - 16px) !important;
       margin: 0 !important;
-      padding: 0.4rem 0.65rem !important;
+      padding: 0.34rem 0.52rem !important;
       display: flex !important;
       flex-wrap: wrap !important;
       justify-content: center !important;
       align-items: center !important;
-      gap: 0.36rem !important;
+      gap: 0.34rem !important;
       border-radius: 999px !important;
     }
 
@@ -171,6 +171,54 @@
     .stage-toolbar span {
       white-space: nowrap !important;
       flex-shrink: 0 !important;
+    }
+
+    .stage-toolbar .toolbar-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.26rem;
+      flex-shrink: 0;
+    }
+
+    .stage-toolbar .hemi-dock-btn,
+    .stage-toolbar .mode-btn {
+      min-height: 32px !important;
+      height: 32px !important;
+      padding: 0 0.56rem !important;
+      font-size: 0.77rem !important;
+    }
+
+    .stage-toolbar .btn-icon {
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 32px !important;
+      min-height: 32px !important;
+      padding: 0 !important;
+    }
+
+    .stage-toolbar .btn-compact {
+      min-height: 32px !important;
+      height: 32px !important;
+      padding: 0 0.56rem !important;
+      font-size: 0.77rem !important;
+      gap: 0.28rem !important;
+    }
+
+    .stage-toolbar .zoom-readout {
+      min-width: 2.75rem !important;
+      font-size: 0.77rem !important;
+    }
+
+    .stage-toolbar .stage-rate-pill {
+      min-height: 32px !important;
+      height: 32px !important;
+      min-width: 2.2rem !important;
+      padding: 0 0.48rem !important;
+      font-size: 0.76rem !important;
+    }
+
+    .stage-toolbar .toolbar-divider {
+      height: 1.2rem !important;
     }
 
     @media (max-width: 767px) and (orientation: portrait) {
@@ -190,12 +238,18 @@
         border-radius: 18px !important;
         padding: 0.42rem 0.48rem !important;
         bottom: 10px !important;
-        gap: 0.3rem 0.22rem !important;
-        justify-content: space-between !important;
+        gap: 0.28rem 0.34rem !important;
+        justify-content: center !important;
       }
 
       .stage-toolbar .toolbar-divider {
         display: none !important;
+      }
+
+      .stage-toolbar .toolbar-cluster-switches {
+        flex: 1 1 100% !important;
+        gap: 0.3rem !important;
+        justify-content: center !important;
       }
 
       .stage-toolbar .hemi-dock-switch,
@@ -926,7 +980,7 @@
       </button>
       <button type="button" id="togglePanelBtn" hidden aria-hidden="true"></button>
 
-      <a href="./" class="gg-brand-title gg-brand-center" title="แผนที่ดาวหมุนจำลอง — ประเทศไทย (15°N)">
+      <a href="./" class="gg-brand-title gg-brand-center" title="กลับหน้ารวมห้องทดลอง">
         แผนที่ดาวหมุน 15°N
       </a>
     </div>
@@ -978,15 +1032,14 @@
         </svg>
       </button>
 
-      <button type="button" id="openGuideBtn" class="gg-menu-pill" data-tooltip="วิธีใช้งานแผนที่ดาว"
+      <button type="button" id="openGuideBtn" class="gg-icon-btn" title="วิธีใช้งานแผนที่ดาว" aria-label="วิธีใช้งานแผนที่ดาว" data-tooltip="วิธีใช้งานแผนที่ดาว"
         data-tooltip-pos="bottom">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
           <path d="M12 17h.01"></path>
         </svg>
-        <span class="gg-hide-mobile">วิธีใช้</span>
       </button>
     </div>
   </header>
@@ -1046,96 +1099,104 @@
 
       <!-- Floating Bottom Dock Toolbar (รวมปุ่มสลับ ซีกเหนือ N / ซีกใต้ S ไว้หน้าสุด!) -->
       <div class="stage-toolbar" role="toolbar" aria-label="เครื่องมือควบคุมมุมมองแผนที่ดาว">
-        <div class="hemi-dock-switch" role="group" aria-label="เลือกซีกฟ้า">
-          <button type="button" id="hemiNorthBtn" class="hemi-dock-btn" aria-pressed="true"
-            data-tooltip="ซีกฟ้าเหนือ (หันหน้าไปทางทิศเหนือ)">
-            ซีกเหนือ (N)
+        <div class="toolbar-cluster toolbar-cluster-switches">
+          <div class="hemi-dock-switch" role="group" aria-label="เลือกซีกฟ้า">
+            <button type="button" id="hemiNorthBtn" class="hemi-dock-btn" aria-pressed="true"
+              data-tooltip="ซีกฟ้าเหนือ (หันหน้าไปทางทิศเหนือ)">
+              ซีกเหนือ (N)
+            </button>
+            <button type="button" id="hemiSouthBtn" class="hemi-dock-btn" aria-pressed="false"
+              data-tooltip="ซีกฟ้าใต้ (หันหน้าไปทางทิศใต้)">
+              ซีกใต้ (S)
+            </button>
+          </div>
+
+          <span class="toolbar-divider" aria-hidden="true"></span>
+
+          <div class="mode-switch" role="group" aria-label="โหมดการลาก">
+            <button type="button" id="modeRotateBtn" class="mode-btn" aria-pressed="true"
+              data-tooltip="ลากบนแผ่นดาวเพื่อหมุนปรับเวลา">
+              หมุนแผ่นดาว
+            </button>
+            <button type="button" id="modePanBtn" class="mode-btn" aria-pressed="false"
+              data-tooltip="ลากเลื่อนดูตำแหน่งเมื่อซูมขยาย">
+              เลื่อนภาพ
+            </button>
+          </div>
+        </div>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <div class="toolbar-cluster toolbar-cluster-zoom">
+          <button type="button" id="zoomOutBtn" class="btn btn-icon" aria-label="ซูมออก" data-tooltip="ซูมออก"
+            data-tooltip-kbd="-">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              aria-hidden="true">
+              <path d="M5 12h14"></path>
+            </svg>
           </button>
-          <button type="button" id="hemiSouthBtn" class="hemi-dock-btn" aria-pressed="false"
-            data-tooltip="ซีกฟ้าใต้ (หันหน้าไปทางทิศใต้)">
-            ซีกใต้ (S)
+
+          <span id="zoomReadout" class="zoom-readout">100%</span>
+
+          <button type="button" id="zoomInBtn" class="btn btn-icon" aria-label="ซูมเข้า" data-tooltip="ซูมเข้า"
+            data-tooltip-kbd="+">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              aria-hidden="true">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+          </button>
+
+          <button type="button" id="resetViewBtn" class="btn btn-compact" data-tooltip="รีเซ็ตมุมมอง"
+            data-tooltip-kbd="0">
+            รีเซ็ต
           </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <div class="mode-switch" role="group" aria-label="โหมดการลาก">
-          <button type="button" id="modeRotateBtn" class="mode-btn" aria-pressed="true"
-            data-tooltip="ลากบนแผ่นดาวเพื่อหมุนปรับเวลา">
-            หมุนแผ่นดาว
-          </button>
-          <button type="button" id="modePanBtn" class="mode-btn" aria-pressed="false"
-            data-tooltip="ลากเลื่อนดูตำแหน่งเมื่อซูมขยาย">
-            เลื่อนภาพ
+        <div class="toolbar-cluster toolbar-cluster-grid">
+          <button type="button" id="gridToggleBtn" class="btn btn-compact btn-grid-toggle" aria-pressed="true"
+            data-tooltip="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมริเดียน">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 3v18M3 12h18"></path>
+            </svg>
+            <span>เส้นพิกัด</span>
           </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <button type="button" id="zoomOutBtn" class="btn btn-icon" aria-label="ซูมออก" data-tooltip="ซูมออก"
-          data-tooltip-kbd="-">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            aria-hidden="true">
-            <path d="M5 12h14"></path>
-          </svg>
-        </button>
+        <div class="toolbar-cluster toolbar-cluster-transport">
+          <button type="button" id="stageRewindBtn" class="btn btn-icon stage-transport-btn" aria-label="เร่งเวลาย้อนกลับ"
+            data-tooltip="เร่งเวลาย้อนกลับ">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M11 19V5l-9 7 9 7zm11 0V5l-9 7 9 7z"></path>
+            </svg>
+          </button>
 
-        <span id="zoomReadout" class="zoom-readout">100%</span>
+          <button type="button" id="stagePlayPauseBtn" class="btn btn-icon stage-transport-btn" aria-pressed="false"
+            aria-label="เล่นหรือหยุดแอนิเมชัน" data-tooltip="เล่น/หยุดแอนิเมชัน" data-tooltip-kbd="P">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path id="stagePlayIconPath" d="M8 5v14l11-7z"></path>
+            </svg>
+          </button>
 
-        <button type="button" id="zoomInBtn" class="btn btn-icon" aria-label="ซูมเข้า" data-tooltip="ซูมเข้า"
-          data-tooltip-kbd="+">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            aria-hidden="true">
-            <path d="M12 5v14M5 12h14"></path>
-          </svg>
-        </button>
+          <button type="button" id="stageForwardBtn" class="btn btn-icon stage-transport-btn"
+            aria-label="เร่งเวลาไปข้างหน้า" data-tooltip="เร่งเวลาไปข้างหน้า">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13 19V5l9 7-9 7zm-11 0V5l9 7-9 7z"></path>
+            </svg>
+          </button>
 
-        <button type="button" id="resetViewBtn" class="btn btn-compact" data-tooltip="รีเซ็ตมุมมอง"
-          data-tooltip-kbd="0">
-          รีเซ็ต
-        </button>
+          <button type="button" id="stageRatePill" class="stage-rate-pill"
+            aria-label="ความเร็วแอนิเมชันปัจจุบัน (คลิกเพื่อรีเซ็ตเป็น 1x)"
+            data-tooltip="คลิกเพื่อรีเซ็ตความเร็วเป็น 1 ชม./วิ">1×</button>
 
-        <span class="toolbar-divider" aria-hidden="true"></span>
-
-        <button type="button" id="gridToggleBtn" class="btn btn-compact btn-grid-toggle" aria-pressed="true"
-          data-tooltip="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมริเดียน">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            aria-hidden="true">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M12 3v18M3 12h18"></path>
-          </svg>
-          <span>เส้นพิกัด</span>
-        </button>
-
-        <span class="toolbar-divider" aria-hidden="true"></span>
-
-        <button type="button" id="stageRewindBtn" class="btn btn-icon stage-transport-btn" aria-label="เร่งเวลาย้อนกลับ"
-          data-tooltip="เร่งเวลาย้อนกลับ">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M11 19V5l-9 7 9 7zm11 0V5l-9 7 9 7z"></path>
-          </svg>
-        </button>
-
-        <button type="button" id="stagePlayPauseBtn" class="btn btn-icon stage-transport-btn" aria-pressed="false"
-          aria-label="เล่นหรือหยุดแอนิเมชัน" data-tooltip="เล่น/หยุดแอนิเมชัน" data-tooltip-kbd="P">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path id="stagePlayIconPath" d="M8 5v14l11-7z"></path>
-          </svg>
-        </button>
-
-        <button type="button" id="stageForwardBtn" class="btn btn-icon stage-transport-btn"
-          aria-label="เร่งเวลาไปข้างหน้า" data-tooltip="เร่งเวลาไปข้างหน้า">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M13 19V5l9 7-9 7zm-11 0V5l9 7-9 7z"></path>
-          </svg>
-        </button>
-
-        <button type="button" id="stageRatePill" class="stage-rate-pill"
-          aria-label="ความเร็วแอนิเมชันปัจจุบัน (คลิกเพื่อรีเซ็ตเป็น 1x)"
-          data-tooltip="คลิกเพื่อรีเซ็ตความเร็วเป็น 1 ชม./วิ">1×</button>
-
-        <button type="button" id="stageExitFsBtn" class="btn btn-compact fs-only-btn" aria-label="ออกจากโหมดเต็มจอ"
-          data-tooltip="ออกจากโหมดเต็มจอ" data-tooltip-kbd="Esc">ออกจากเต็มจอ</button>
+          <button type="button" id="stageExitFsBtn" class="btn btn-compact fs-only-btn" aria-label="ออกจากโหมดเต็มจอ"
+            data-tooltip="ออกจากโหมดเต็มจอ" data-tooltip-kbd="Esc">ออกจากเต็มจอ</button>
+        </div>
       </div>
     </section>
 
@@ -1145,7 +1206,10 @@
         <div class="gg-aurora-glow" aria-hidden="true"></div>
 
         <div class="gg-sidebar-header">
-          <h2 class="gg-sidebar-title">🛠️ แผงควบคุมแผนที่ดาว</h2>
+          <h2 class="gg-sidebar-title">
+            <svg class="gg-svg-icon gg-anim-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
+            <span>แผงควบคุมแผนที่ดาว</span>
+          </h2>
           <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" style="width:34px;height:34px;"
             aria-label="พับเก็บเมนู">✕</button>
         </div>
@@ -1184,10 +1248,10 @@
               <div class="quick-action-row">
                 <button type="button" id="liveModeBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false"
                   data-tooltip="อัปเดตตำแหน่งดาวตามเวลาจริงอัตโนมัติ">
-                  ตามเวลาจริง
+                  เดินตามเวลาจริง
                 </button>
                 <button type="button" id="nowBtn" class="btn btn-compact btn-primary">
-                  เวลาปัจจุบัน
+                  ตั้งเป็นเวลาปัจจุบัน
                 </button>
               </div>
 
@@ -1232,7 +1296,7 @@
                 </div>
                 <label class="lon-comp-toggle" for="longitudeCompToggle">
                   <input type="checkbox" id="longitudeCompToggle">
-                  <span>ชดเชยลองจิจูดจริง</span>
+                  <span>ชดเชยลองจิจูดผู้สังเกต</span>
                 </label>
                 <div id="longitudeCompReadout" class="lon-comp-readout" aria-live="polite">
                   หมุนตรงเวลานาฬิกา --:-- น.

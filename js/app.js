@@ -105,7 +105,7 @@
       isLive: false,
       speedHoursPerSec: 1,
       timeDir: 1,
-      useLongitudeCompensation: readStorage(LONGITUDE_COMP_KEY, 'false') === 'true',
+      useLongitudeCompensation: readStorage(LONGITUDE_COMP_KEY, 'true') === 'true',
       observerLocationName: initialLocName === 'custom' ? 'กำหนดเอง' : initialLocName,
       observerLatDeg: initialLatDeg,
       observerLonDeg: initialLonDeg,
