@@ -169,6 +169,7 @@ export function initAuroraSidebar({
       const rawHref = brandLink.getAttribute('href') || '';
       if (/GGieSimulations/i.test(rawHref) || rawHref === '../index.html' || rawHref === '../') {
         brandLink.setAttribute('href', './');
+        brandLink.removeAttribute('title');
       }
     }
   }
