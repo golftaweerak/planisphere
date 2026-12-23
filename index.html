@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="th" data-hemisphere="north">
+<html lang="th" data-hemisphere="north" data-color-mode="dark">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050814">
+  <meta name="theme-color" content="#060b19">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="แผนที่ดาว 15°N">
@@ -16,19 +18,640 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=3">
-  <link rel="stylesheet" href="./styles/main.css?v=3">
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
+    integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+  <link rel="stylesheet" href="./styles/tokens.css?v=5">
+  <link rel="stylesheet" href="./styles/main.css?v=5">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=3">
+
+  <style>
+    /* ==========================================================================
+       1. Edge-to-Edge Full-Bleed Canvas + Crisp 2K Zoom
+       ========================================================================== */
+    html,
+    body {
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--gg-bg-page) !important;
+      background-image:
+        radial-gradient(circle at 50% 48%, rgba(30, 58, 138, 0.28) 0%, transparent 65%),
+        radial-gradient(circle at 18% 15%, var(--gg-orb-1), transparent 45%),
+        radial-gradient(circle at 85% 82%, var(--gg-orb-2), transparent 48%) !important;
+      color: var(--gg-text-main) !important;
+    }
+
+    #workspace.workspace {
+      position: relative !important;
+      display: block !important;
+      width: 100vw !important;
+      max-width: none !important;
+      height: calc(100dvh - var(--gg-header-height)) !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      transition: padding-left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html.gg-embed-mode #workspace.workspace {
+      height: 100dvh !important;
+    }
+
+    /* Push stage aside for Sidebar only on desktop viewports (>=1100x600) */
+    @media (min-width: 1100px) and (min-height: 600px) {
+      body.gg-sidebar-open #workspace.workspace {
+        padding-left: calc(var(--gg-sidebar-width) + 16px) !important;
+      }
+
+      .gg-aurora-sidebar {
+        top: calc(var(--gg-header-height) + 10px);
+      }
+    }
+
+    .stage-section {
+      position: relative !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      overflow: hidden !important;
+    }
+
+    #planisphereViewport.planisphere-viewport {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    /* Disable will-change on zoom container so browsers render crisp 2048px textures */
+    #planisphereCamera.planisphere-camera {
+      will-change: auto !important;
+      transform-style: flat !important;
+    }
+
+    .planisphere-img {
+      image-rendering: auto !important;
+      -webkit-backface-visibility: visible !important;
+      backface-visibility: visible !important;
+    }
+
+    #planisphereStage.planisphere-stage {
+      width: min(88vw, calc(100dvh - var(--gg-header-height) - 128px), 840px) !important;
+      height: min(88vw, calc(100dvh - var(--gg-header-height) - 128px), 840px) !important;
+    }
+
+    @media (max-width: 639px) and (orientation: portrait) {
+      #planisphereStage.planisphere-stage {
+        width: min(95vw, calc(100dvh - var(--gg-header-height) - 150px)) !important;
+        height: min(95vw, calc(100dvh - var(--gg-header-height) - 150px)) !important;
+      }
+    }
+
+    /* ==========================================================================
+       2. Floating Top & Bottom Glass HUDs
+       ========================================================================== */
+    .stage-top-hud {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      width: max-content;
+      max-width: calc(100% - 20px);
+      pointer-events: none;
+    }
+
+    .stage-top-hud > * {
+      pointer-events: auto;
+    }
+
+    .stage-toolbar {
+      position: absolute !important;
+      bottom: 14px !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      z-index: 25 !important;
+      width: max-content !important;
+      max-width: calc(100% - 16px) !important;
+      margin: 0 !important;
+      padding: 0.4rem 0.65rem !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 0.36rem !important;
+      border-radius: 999px !important;
+    }
+
+    .stage-toolbar button,
+    .stage-toolbar span {
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+
+    @media (max-width: 767px) and (orientation: portrait) {
+      .stage-toolbar {
+        border-radius: 20px !important;
+        padding: 0.45rem 0.55rem !important;
+        bottom: 10px !important;
+      }
+    }
+
+    .stage-status-pill,
+    .stage-toolbar,
+    dialog.guide-dialog {
+      background: var(--gg-glass-bg) !important;
+      backdrop-filter: var(--gg-backdrop) !important;
+      -webkit-backdrop-filter: var(--gg-backdrop) !important;
+      border: 1px solid var(--gg-glass-border) !important;
+      box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight) !important;
+      color: var(--gg-text-main) !important;
+    }
+
+    .hemi-dock-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--gg-glass-border);
+    }
+
+    .hemi-dock-btn {
+      border: none;
+      background: transparent;
+      color: var(--gg-text-muted);
+      font-family: var(--gg-font-heading);
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.32rem 0.65rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .hemi-dock-btn[aria-pressed="true"] {
+      background: rgba(56, 189, 248, 0.22);
+      color: var(--gg-accent);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .gg-quiz-mini-hud {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      width: min(92vw, 500px);
+      padding: 0.45rem 0.75rem;
+      border-radius: 14px;
+      font-size: 0.82rem;
+    }
+
+    .gg-quiz-mini-hud.is-active {
+      display: flex;
+    }
+
+    .gg-quiz-mini-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       3. Mobile Landscape Ergonomics (<= 540px height)
+       ========================================================================== */
+    @media (orientation: landscape) and (max-height: 540px) {
+      body.gg-sidebar-open #workspace.workspace {
+        padding-left: 0 !important;
+      }
+
+      .stage-top-hud {
+        top: 8px !important;
+        left: 10px !important;
+        right: auto !important;
+        transform: none !important;
+        align-items: flex-start !important;
+      }
+
+      .stage-status-pill {
+        padding: 0.24rem 0.65rem !important;
+        font-size: 0.75rem !important;
+      }
+
+      #planisphereStage.planisphere-stage {
+        width: calc(100dvh - var(--gg-header-height) - 52px) !important;
+        height: calc(100dvh - var(--gg-header-height) - 52px) !important;
+        margin-bottom: 34px !important;
+      }
+
+      .stage-toolbar {
+        bottom: 6px !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        flex-wrap: nowrap !important;
+        justify-content: center !important;
+        padding: 0.22rem 0.48rem !important;
+        gap: 0.25rem !important;
+        border-radius: 999px !important;
+        max-width: calc(100vw - 16px) !important;
+        overflow-x: auto !important;
+      }
+
+      .stage-toolbar .hemi-dock-btn,
+      .stage-toolbar .mode-btn,
+      .stage-toolbar .btn-compact {
+        padding: 0.2rem 0.48rem !important;
+        font-size: 0.74rem !important;
+        height: 28px !important;
+        min-height: 28px !important;
+      }
+
+      .stage-toolbar .btn-icon {
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
+        min-height: 28px !important;
+      }
+
+      .stage-toolbar .zoom-readout {
+        font-size: 0.75rem !important;
+        min-width: 38px !important;
+        text-align: center;
+      }
+
+      .stage-toolbar .toolbar-divider {
+        height: 15px !important;
+      }
+
+      #controlPanel .field-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0.45rem !important;
+      }
+    }
+
+    /* ==========================================================================
+       4. Sidebar Tabs & Cards Alignment (100% Equal Width, Zero Nested Padding)
+       ========================================================================== */
+    #controlPanel .panel-tabs {
+      width: 100% !important;
+      box-sizing: border-box !important;
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.38) !important;
+      border: 1px solid var(--gg-glass-border) !important;
+      border-radius: 14px !important;
+      padding: 4px !important;
+      margin: 0 0 0.8rem 0 !important;
+    }
+
+    #controlPanel .panel-tab {
+      padding: 0.42rem 0.2rem !important;
+      font-size: 0.8rem !important;
+      border-radius: 10px !important;
+      text-align: center;
+    }
+
+    #controlPanel .tab-panel {
+      width: 100% !important;
+      box-sizing: border-box !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      scrollbar-gutter: auto !important;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    #controlPanel .tab-panel[hidden] {
+      display: none !important;
+    }
+
+    #controlPanel .panel-card,
+    #controlPanel .panel-accordion {
+      width: 100% !important;
+      box-sizing: border-box !important;
+      margin: 0 !important;
+      background: rgba(15, 23, 42, 0.34) !important;
+      border: 1px solid var(--gg-glass-border) !important;
+      border-radius: 16px !important;
+      padding: 0.85rem 0.9rem !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      overflow: hidden;
+    }
+
+    #controlPanel .field-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0.5rem !important;
+      margin-top: 0.65rem;
+    }
+
+    #controlPanel .field-group {
+      min-width: 0 !important;
+    }
+
+    #controlPanel .text-input {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      padding: 0.44rem 0.5rem !important;
+      font-size: 0.82rem !important;
+    }
+
+    /* ==========================================================================
+       5. Light Mode — Clean Bright White Backdrop & High-Contrast Controls
+          (Strictly excluded when [data-theme="night-vision"] is active)
+       ========================================================================== */
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) {
+      --bg-space: #f8fafc;
+      --bg-space-deep: #f1f5f9;
+      --surface-glass: rgba(255, 255, 255, 0.82);
+      --surface-elevated: #ffffff;
+      --surface-control: rgba(255, 255, 255, 0.9);
+      --surface-inset: rgba(226, 232, 240, 0.72);
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(15, 23, 42, 0.22);
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent-primary: #0284c7;
+      --accent-primary-strong: #0369a1;
+      color-scheme: light;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]),
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) body {
+      background-color: #f8fafc !important;
+      background-image:
+        radial-gradient(circle at 18% 16%, rgba(56, 189, 248, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 82% 18%, rgba(129, 140, 248, 0.12) 0%, transparent 46%),
+        radial-gradient(circle at 52% 86%, rgba(45, 212, 191, 0.10) 0%, transparent 50%) !important;
+      color: #0f172a !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #workspace.workspace,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-section,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #planisphereViewport.planisphere-viewport {
+      background: transparent !important;
+    }
+
+    /* Soft circular border & elevation shadow around the white star disc in Light Mode */
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #planisphereStage.planisphere-stage {
+      box-shadow:
+        0 0 0 1.5px rgba(15, 23, 42, 0.14),
+        0 20px 56px -14px rgba(15, 23, 42, 0.22),
+        0 6px 18px -6px rgba(15, 23, 42, 0.10) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .horizon-mask-layer {
+      filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.12));
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) dialog.guide-dialog {
+      color: #0f172a !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-card,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-accordion {
+      background: rgba(255, 255, 255, 0.72) !important;
+      border-color: rgba(15, 23, 42, 0.11) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-heading,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .accordion-summary,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .metric-value,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .solar-chip-time,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .quiz-q-title,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .quiz-q-prompt,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill .status-datetime,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .zoom-readout,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) dialog.guide-dialog h2,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) dialog.guide-dialog h3 {
+      color: #0f172a !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill .status-hemisphere {
+      color: #0369a1 !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .field-label,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .slider-header label,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-subnote,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .summary-meta,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .solar-chip-label,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .metric-label,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill .status-angle,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill .status-sep,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) dialog.guide-dialog p {
+      color: #475569 !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .thai-date-readout {
+      color: #b45309 !important;
+      font-weight: 600;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .hemi-dock-switch,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-tabs,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .mode-switch {
+      background: rgba(226, 232, 240, 0.85) !important;
+      border: 1px solid rgba(15, 23, 42, 0.12) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .hemi-dock-btn,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-tab,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .mode-btn {
+      color: #334155 !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .hemi-dock-btn[aria-pressed="true"],
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-tab[aria-selected="true"],
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .mode-btn[aria-pressed="true"] {
+      background: #ffffff !important;
+      color: #0369a1 !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .toolbar-divider {
+      background: rgba(15, 23, 42, 0.16) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .text-input,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .solar-chip,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .metric-box,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .shortcut-btn,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .speed-pill,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .filter-pill,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .btn:not(.btn-primary),
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .btn:not(.btn-primary),
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .stage-rate-pill {
+      background: rgba(255, 255, 255, 0.9) !important;
+      color: #0f172a !important;
+      border: 1px solid rgba(15, 23, 42, 0.14) !important;
+      color-scheme: light;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .btn-primary,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0369a1) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .calibration-formula {
+      background: rgba(241, 245, 249, 0.92) !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      color: #0f172a !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .btn-grid-toggle[aria-pressed="true"],
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .speed-pill[aria-pressed="true"],
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .filter-pill[aria-pressed="true"] {
+      background: rgba(2, 132, 199, 0.14) !important;
+      color: #0369a1 !important;
+      border-color: rgba(2, 132, 199, 0.45) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip {
+      background: rgba(255, 255, 255, 0.96) !important;
+      border-color: rgba(15, 23, 42, 0.16) !important;
+      color: #0f172a !important;
+      box-shadow:
+        0 10px 28px rgba(15, 23, 42, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip::before {
+      background: rgba(255, 255, 255, 0.96) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip[data-placement="top"]::before {
+      border-right-color: rgba(15, 23, 42, 0.16) !important;
+      border-bottom-color: rgba(15, 23, 42, 0.16) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip[data-placement="bottom"]::before {
+      border-left-color: rgba(15, 23, 42, 0.16) !important;
+      border-top-color: rgba(15, 23, 42, 0.16) !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip-kbd {
+      background: rgba(241, 245, 249, 0.95) !important;
+      border-color: rgba(15, 23, 42, 0.18) !important;
+      color: #334155 !important;
+    }
+
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-toast {
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
+    }
+
+    /* ==========================================================================
+       6. Night-Vision Mode — Pure Black-Red Override (wins over Light & Dark)
+       ========================================================================== */
+    html[data-theme="night-vision"],
+    html[data-theme="night-vision"] body {
+      background-color: #050000 !important;
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(127, 29, 29, 0.18) 0%, transparent 62%),
+        radial-gradient(circle at 18% 15%, rgba(185, 28, 28, 0.16), transparent 45%) !important;
+      color: #fca5a5 !important;
+      color-scheme: dark;
+    }
+
+    html[data-theme="night-vision"] #controlPanel .panel-card,
+    html[data-theme="night-vision"] #controlPanel .panel-accordion {
+      background: rgba(28, 5, 5, 0.72) !important;
+      border-color: rgba(220, 38, 38, 0.34) !important;
+      color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] #controlPanel .panel-tabs,
+    html[data-theme="night-vision"] .hemi-dock-switch,
+    html[data-theme="night-vision"] .stage-toolbar .mode-switch {
+      background: rgba(18, 3, 3, 0.86) !important;
+      border-color: rgba(220, 38, 38, 0.34) !important;
+    }
+
+    html[data-theme="night-vision"] .hemi-dock-btn,
+    html[data-theme="night-vision"] #controlPanel .panel-tab,
+    html[data-theme="night-vision"] .stage-toolbar .mode-btn {
+      color: #ef4444 !important;
+    }
+
+    html[data-theme="night-vision"] .hemi-dock-btn[aria-pressed="true"],
+    html[data-theme="night-vision"] #controlPanel .panel-tab[aria-selected="true"],
+    html[data-theme="night-vision"] .stage-toolbar .mode-btn[aria-pressed="true"] {
+      background: rgba(185, 28, 28, 0.32) !important;
+      color: #fca5a5 !important;
+      box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55) !important;
+    }
+
+    html[data-theme="night-vision"] #controlPanel .text-input,
+    html[data-theme="night-vision"] #controlPanel .solar-chip,
+    html[data-theme="night-vision"] #controlPanel .metric-box,
+    html[data-theme="night-vision"] #controlPanel .shortcut-btn,
+    html[data-theme="night-vision"] #controlPanel .speed-pill,
+    html[data-theme="night-vision"] #controlPanel .filter-pill,
+    html[data-theme="night-vision"] #controlPanel .btn:not(.btn-primary),
+    html[data-theme="night-vision"] .stage-toolbar .btn:not(.btn-primary),
+    html[data-theme="night-vision"] .stage-toolbar .stage-rate-pill {
+      background: rgba(34, 6, 6, 0.85) !important;
+      color: #fca5a5 !important;
+      border-color: rgba(220, 38, 38, 0.36) !important;
+    }
+
+    html[data-theme="night-vision"] .stage-toolbar .toolbar-divider {
+      background: rgba(220, 38, 38, 0.32) !important;
+    }
+
+    html[data-theme="night-vision"] .stage-status-pill,
+    html[data-theme="night-vision"] .stage-status-pill .status-datetime,
+    html[data-theme="night-vision"] .stage-toolbar .zoom-readout {
+      color: #fca5a5 !important;
+    }
+  </style>
+
+
 </head>
+
 <body>
   <!-- Red-only luminance color matrix for Night Vision mode -->
   <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;">
     <defs>
       <filter id="nightVisionFilter" color-interpolation-filters="sRGB">
-        <feColorMatrix
-          type="matrix"
-          values="0.30 0.59 0.11 0 0
+        <feColorMatrix type="matrix" values="0.30 0.59 0.11 0 0
                   0.00 0.00 0.00 0 0
                   0.00 0.00 0.00 0 0
                   0.00 0.00 0.00 1 0" />
@@ -36,60 +659,60 @@
     </defs>
   </svg>
 
-  <header class="app-header">
-    <div class="brand-group">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9"></circle>
-          <path d="M12 3v3M12 18v3M3 12h3M18 12h3"></path>
-          <path d="m12 7 1.6 3.4L17 12l-3.4 1.6L12 17l-1.6-3.4L7 12l3.4-1.6Z"></path>
-        </svg>
-      </div>
-      <div class="brand-title-wrap">
-        <h1 class="brand-title">แผนที่ดาวหมุนจำลอง</h1>
-        <span class="latitude-badge">ประเทศไทย (15°N)</span>
-      </div>
+  <header class="app-header gg-topbar">
+    <div class="gg-topbar-left">
+      <button type="button" id="ggSidebarToggleBtn" class="gg-menu-pill" aria-expanded="true"
+        aria-controls="controlPanel" aria-label="เปิดหรือปิดแถบเครื่องมือ">
+        <span>☰</span>
+        <span class="gg-hide-mobile">เครื่องมือ</span>
+      </button>
+      <button type="button" id="togglePanelBtn" hidden aria-hidden="true"></button>
+
+      <a href="./" class="gg-brand-title gg-brand-center" title="กลับหน้ารวมห้องทดลอง">
+        แผนที่ดาวหมุน 15°N
+      </a>
     </div>
 
-    <div class="header-actions">
-      <button
-        type="button"
-        id="nightVisionBtn"
-        class="btn btn-icon btn-toggle"
-        aria-pressed="false"
-        aria-label="โหมดไฟฉายสีแดง"
-        data-tooltip="โหมดไฟฉายสีแดง (ถนอมสายตาในที่มืด)"
-        data-tooltip-pos="bottom"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <div class="gg-topbar-right header-actions">
+      <button type="button" id="nightVisionBtn" class="gg-icon-btn btn-toggle" aria-pressed="false"
+        aria-label="โหมดไฟฉายสีแดง" data-tooltip="โหมดไฟฉายสีแดง" data-tooltip-pos="bottom">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
+
+      <button type="button" id="ggColorModeBtn" class="gg-icon-btn" aria-label="สลับโหมดสว่างหรือมืด"
+        data-tooltip="สลับโหมดสว่าง/มืด" data-tooltip-pos="bottom">
+        <!-- โชว์รูปดวงอาทิตย์ตอนอยู่โหมดมืด (กดเพื่อไปโหมดสว่าง) -->
+        <svg class="gg-theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path
+            d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41">
+          </path>
+        </svg>
+        <!-- โชว์รูปพระจันทร์ตอนอยู่โหมดสว่าง (กดเพื่อกลับโหมดมืด) -->
+        <svg class="gg-theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
         </svg>
       </button>
 
-      <button
-        type="button"
-        id="fullscreenBtn"
-        class="btn btn-icon"
-        aria-pressed="false"
-        aria-label="โหมดเต็มจอ"
-        data-tooltip="เปิด/ปิดโหมดเต็มจอ"
-        data-tooltip-kbd="F"
-        data-tooltip-pos="bottom"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+      <button type="button" id="fullscreenBtn" class="gg-icon-btn gg-hide-mobile" aria-pressed="false"
+        aria-label="โหมดเต็มจอ" data-tooltip="เปิด/ปิดโหมดเต็มจอ" data-tooltip-kbd="F" data-tooltip-pos="bottom">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3">
+          </path>
         </svg>
       </button>
 
-      <button
-        type="button"
-        id="shareLinkBtn"
-        class="btn btn-icon"
-        aria-label="แชร์ลิงก์วัน-เวลา"
-        data-tooltip="คัดลอกลิงก์พร้อมวันและเวลาปัจจุบัน"
-        data-tooltip-pos="bottom"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <button type="button" id="shareLinkBtn" class="gg-icon-btn" aria-label="แชร์ลิงก์วัน-เวลา"
+        data-tooltip="คัดลอกลิงก์วันและเวลาปัจจุบัน" data-tooltip-pos="bottom">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
           <circle cx="18" cy="5" r="3"></circle>
           <circle cx="6" cy="12" r="3"></circle>
           <circle cx="18" cy="19" r="3"></circle>
@@ -97,95 +720,63 @@
         </svg>
       </button>
 
-      <button
-        type="button"
-        id="togglePanelBtn"
-        class="btn btn-icon field-toggle-btn"
-        aria-expanded="true"
-        aria-controls="controlPanel"
-        aria-label="ซ่อนแผงควบคุม"
-        data-tooltip="ซ่อนแผงควบคุม"
-        data-tooltip-pos="bottom"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-          <path d="M15 4v16"></path>
-        </svg>
-      </button>
-
-      <button
-        type="button"
-        id="openGuideBtn"
-        class="btn btn-compact"
-        data-tooltip="เปิดคู่มือวิธีใช้งานแผนที่ดาว"
-        data-tooltip-pos="bottom"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <button type="button" id="openGuideBtn" class="gg-menu-pill" data-tooltip="วิธีใช้งานแผนที่ดาว"
+        data-tooltip-pos="bottom">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
           <path d="M12 17h.01"></path>
         </svg>
-        <span class="btn-label-hide-sm">วิธีใช้งาน</span>
+        <span class="gg-hide-mobile">วิธีใช้</span>
       </button>
     </div>
   </header>
 
   <main id="workspace" class="workspace">
     <section class="stage-section" aria-label="แผนที่ดาวแบบโต้ตอบ">
-      <div class="stage-status-pill">
-        <span id="statusHemisphere" class="status-hemisphere">ซีกฟ้าเหนือ</span>
-        <span class="status-sep" aria-hidden="true">•</span>
-        <span id="statusDateTime" class="status-datetime">--</span>
-        <span class="status-sep" aria-hidden="true">•</span>
-        <span id="statusAngle" class="status-angle">0.0°</span>
+      <!-- Floating Top HUD -->
+      <div class="stage-top-hud">
+        <div class="stage-status-pill">
+          <span id="statusHemisphere" class="status-hemisphere">ซีกฟ้าเหนือ</span>
+          <span class="status-sep" aria-hidden="true">•</span>
+          <span id="statusDateTime" class="status-datetime">--</span>
+          <span class="status-sep" aria-hidden="true">•</span>
+          <span id="statusAngle" class="status-angle">0.0°</span>
+        </div>
+
+        <div id="ggQuizMiniHud" class="gg-glass-card gg-quiz-mini-hud" role="region" aria-label="แถบภารกิจแบบฝึกหัด">
+          <span id="ggQuizMiniPrompt" class="gg-quiz-mini-text">ภารกิจหมุนแผนที่ดาว</span>
+          <div style="display:flex;gap:0.4rem;flex-shrink:0;">
+            <button type="button" id="ggQuizMiniCheckBtn" class="gg-menu-pill"
+              style="height:30px;padding:0 0.6rem;font-size:0.76rem;">
+              ✓ ตรวจมุม
+            </button>
+            <button type="button" id="ggQuizMiniOpenBtn" class="gg-menu-pill"
+              style="height:30px;padding:0 0.6rem;font-size:0.76rem;">
+              โจทย์เต็ม
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div
-        id="planisphereViewport"
-        class="planisphere-viewport"
-        tabindex="0"
-        role="application"
-        aria-label="แผนที่ดาวหมุนจำลอง ใช้ลูกศรซ้ายขวาเพื่อหมุน หรือปุ่มบวกลบเพื่อซูม"
-      >
+      <!-- Edge-to-Edge Full-Bleed Viewport (กางชิดขอบทั้ง 4 ด้าน ซูมแล้วไม่โดนกรอบตัด!) -->
+      <div id="planisphereViewport" class="planisphere-viewport" tabindex="0" role="application"
+        aria-label="แผนที่ดาวหมุนจำลอง ใช้ลูกศรซ้ายขวาเพื่อหมุน หรือปุ่มบวกลบเพื่อซูม">
         <div id="planisphereCamera" class="planisphere-camera">
           <div id="planisphereStage" class="planisphere-stage is-loading">
             <div id="starDiscLayer" class="star-disc-layer">
-              <img
-                id="starDiscImg"
-                class="planisphere-img"
-                src="./assets/star-map-1.webp"
-                width="2048"
-                height="2048"
-                fetchpriority="high"
-                decoding="async"
-                alt="แผ่นดาวซีกฟ้าเหนือพร้อมเส้นกลุ่มดาวและวงวันที่"
-                draggable="false"
-              >
+              <img id="starDiscImg" class="planisphere-img" src="./assets/star-map-1.webp" width="2048" height="2048"
+                fetchpriority="high" decoding="async" alt="แผ่นดาวซีกฟ้าเหนือพร้อมเส้นกลุ่มดาวและวงวันที่"
+                draggable="false">
             </div>
             <div id="coordinateGridLayer" class="coordinate-grid-layer" aria-hidden="true">
-              <img
-                id="coordinateGridImg"
-                class="planisphere-img"
-                src="./assets/scale-1.webp"
-                width="1919"
-                height="1919"
-                decoding="async"
-                alt=""
-                draggable="false"
-              >
+              <img id="coordinateGridImg" class="planisphere-img" src="./assets/scale-1.webp" width="1919" height="1919"
+                decoding="async" alt="" draggable="false">
             </div>
             <div id="horizonMaskLayer" class="horizon-mask-layer" aria-hidden="true">
-              <img
-                id="horizonMaskImg"
-                class="planisphere-img"
-                src="./assets/star-map-b-1.webp"
-                width="1800"
-                height="1799"
-                fetchpriority="high"
-                decoding="async"
-                alt=""
-                draggable="false"
-              >
+              <img id="horizonMaskImg" class="planisphere-img" src="./assets/star-map-b-1.webp" width="1800"
+                height="1799" fetchpriority="high" decoding="async" alt="" draggable="false">
             </div>
             <div id="stageLoader" class="stage-loader" role="status" aria-live="polite">
               <div class="stage-loader-ring" aria-hidden="true"></div>
@@ -195,78 +786,63 @@
         </div>
       </div>
 
+      <!-- Floating Bottom Dock Toolbar (รวมปุ่มสลับ ซีกเหนือ N / ซีกใต้ S ไว้หน้าสุด!) -->
       <div class="stage-toolbar" role="toolbar" aria-label="เครื่องมือควบคุมมุมมองแผนที่ดาว">
+        <div class="hemi-dock-switch" role="group" aria-label="เลือกซีกฟ้า">
+          <button type="button" id="hemiNorthBtn" class="hemi-dock-btn" aria-pressed="true"
+            data-tooltip="ซีกฟ้าเหนือ (หันหน้าไปทางทิศเหนือ)">
+            ซีกเหนือ (N)
+          </button>
+          <button type="button" id="hemiSouthBtn" class="hemi-dock-btn" aria-pressed="false"
+            data-tooltip="ซีกฟ้าใต้ (หันหน้าไปทางทิศใต้)">
+            ซีกใต้ (S)
+          </button>
+        </div>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
         <div class="mode-switch" role="group" aria-label="โหมดการลาก">
-          <button
-            type="button"
-            id="modeRotateBtn"
-            class="mode-btn"
-            aria-pressed="true"
-            data-tooltip="ลากบนแผ่นดาวเพื่อหมุนปรับเวลา"
-          >
+          <button type="button" id="modeRotateBtn" class="mode-btn" aria-pressed="true"
+            data-tooltip="ลากบนแผ่นดาวเพื่อหมุนปรับเวลา">
             หมุนแผ่นดาว
           </button>
-          <button
-            type="button"
-            id="modePanBtn"
-            class="mode-btn"
-            aria-pressed="false"
-            data-tooltip="ลากเลื่อนดูตำแหน่งเมื่อซูมขยาย"
-          >
+          <button type="button" id="modePanBtn" class="mode-btn" aria-pressed="false"
+            data-tooltip="ลากเลื่อนดูตำแหน่งเมื่อซูมขยาย">
             เลื่อนภาพ
           </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <button
-          type="button"
-          id="zoomOutBtn"
-          class="btn btn-icon"
-          aria-label="ซูมออก"
-          data-tooltip="ซูมออก"
-          data-tooltip-kbd="-"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <button type="button" id="zoomOutBtn" class="btn btn-icon" aria-label="ซูมออก" data-tooltip="ซูมออก"
+          data-tooltip-kbd="-">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            aria-hidden="true">
             <path d="M5 12h14"></path>
           </svg>
         </button>
 
         <span id="zoomReadout" class="zoom-readout">100%</span>
 
-        <button
-          type="button"
-          id="zoomInBtn"
-          class="btn btn-icon"
-          aria-label="ซูมเข้า"
-          data-tooltip="ซูมเข้า"
-          data-tooltip-kbd="+"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <button type="button" id="zoomInBtn" class="btn btn-icon" aria-label="ซูมเข้า" data-tooltip="ซูมเข้า"
+          data-tooltip-kbd="+">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            aria-hidden="true">
             <path d="M12 5v14M5 12h14"></path>
           </svg>
         </button>
 
-        <button
-          type="button"
-          id="resetViewBtn"
-          class="btn btn-compact"
-          data-tooltip="รีเซ็ตมุมมอง"
-          data-tooltip-kbd="0"
-        >
-          รีเซ็ตมุมมอง
+        <button type="button" id="resetViewBtn" class="btn btn-compact" data-tooltip="รีเซ็ตมุมมอง"
+          data-tooltip-kbd="0">
+          รีเซ็ต
         </button>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <button
-          type="button"
-          id="gridToggleBtn"
-          class="btn btn-compact btn-grid-toggle"
-          aria-pressed="true"
-          data-tooltip="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมริเดียน"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <button type="button" id="gridToggleBtn" class="btn btn-compact btn-grid-toggle" aria-pressed="true"
+          data-tooltip="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมริเดียน">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
             <circle cx="12" cy="12" r="9"></circle>
             <path d="M12 3v18M3 12h18"></path>
           </svg>
@@ -275,385 +851,348 @@
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <button
-          type="button"
-          id="stageRewindBtn"
-          class="btn btn-icon stage-transport-btn"
-          aria-label="เร่งเวลาย้อนกลับ"
-          data-tooltip="เร่งเวลาย้อนกลับ"
-        >
+        <button type="button" id="stageRewindBtn" class="btn btn-icon stage-transport-btn" aria-label="เร่งเวลาย้อนกลับ"
+          data-tooltip="เร่งเวลาย้อนกลับ">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M11 19V5l-9 7 9 7zm11 0V5l-9 7 9 7z"></path>
           </svg>
         </button>
 
-        <button
-          type="button"
-          id="stagePlayPauseBtn"
-          class="btn btn-icon stage-transport-btn"
-          aria-pressed="false"
-          aria-label="เล่นหรือหยุดแอนิเมชัน"
-          data-tooltip="เล่น/หยุดแอนิเมชัน"
-          data-tooltip-kbd="P"
-        >
+        <button type="button" id="stagePlayPauseBtn" class="btn btn-icon stage-transport-btn" aria-pressed="false"
+          aria-label="เล่นหรือหยุดแอนิเมชัน" data-tooltip="เล่น/หยุดแอนิเมชัน" data-tooltip-kbd="P">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path id="stagePlayIconPath" d="M8 5v14l11-7z"></path>
           </svg>
         </button>
 
-        <button
-          type="button"
-          id="stageForwardBtn"
-          class="btn btn-icon stage-transport-btn"
-          aria-label="เร่งเวลาไปข้างหน้า"
-          data-tooltip="เร่งเวลาไปข้างหน้า"
-        >
+        <button type="button" id="stageForwardBtn" class="btn btn-icon stage-transport-btn"
+          aria-label="เร่งเวลาไปข้างหน้า" data-tooltip="เร่งเวลาไปข้างหน้า">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M13 19V5l9 7-9 7zm-11 0V5l9 7-9 7z"></path>
           </svg>
         </button>
 
-        <button
-          type="button"
-          id="stageRatePill"
-          class="stage-rate-pill"
+        <button type="button" id="stageRatePill" class="stage-rate-pill"
           aria-label="ความเร็วแอนิเมชันปัจจุบัน (คลิกเพื่อรีเซ็ตเป็น 1x)"
-          data-tooltip="คลิกเพื่อรีเซ็ตความเร็วเป็น 1 ชม./วิ"
-        >1×</button>
+          data-tooltip="คลิกเพื่อรีเซ็ตความเร็วเป็น 1 ชม./วิ">1×</button>
 
-        <button
-          type="button"
-          id="stageExitFsBtn"
-          class="btn btn-compact fs-only-btn"
-          aria-label="ออกจากโหมดเต็มจอ"
-          data-tooltip="ออกจากโหมดเต็มจอ"
-          data-tooltip-kbd="Esc"
-        >ออกจากเต็มจอ</button>
+        <button type="button" id="stageExitFsBtn" class="btn btn-compact fs-only-btn" aria-label="ออกจากโหมดเต็มจอ"
+          data-tooltip="ออกจากโหมดเต็มจอ" data-tooltip-kbd="Esc">ออกจากเต็มจอ</button>
       </div>
     </section>
 
-    <aside id="controlPanel" class="control-panel" aria-label="แผงควบคุมแผนที่ดาวและเครื่องมือเสริม">
-      <div class="panel-tabs" role="tablist" aria-label="หมวดหมู่เครื่องมือ">
-        <button type="button" role="tab" id="tabControl" class="panel-tab" aria-selected="true" aria-controls="panelControl">
-          ควบคุม
-        </button>
-        <button type="button" role="tab" id="tabConstellations" class="panel-tab" aria-selected="false" aria-controls="panelConstellations">
-          กลุ่มดาว
-        </button>
-        <button type="button" role="tab" id="tabQuiz" class="panel-tab" aria-selected="false" aria-controls="panelQuiz">
-          แบบฝึกหัด
-        </button>
-        <button type="button" role="tab" id="tabField" class="panel-tab" aria-selected="false" aria-controls="panelField">
-          ภาคสนาม
-        </button>
-      </div>
+    <!-- Floating Aurora Glass Sidebar -->
+    <aside id="controlPanel" class="gg-aurora-sidebar" aria-label="แผงควบคุมแผนที่ดาว">
+      <div class="gg-aurora-surface">
+        <div class="gg-aurora-glow" aria-hidden="true"></div>
 
-      <!-- TAB 1: Control -->
-      <div id="panelControl" class="tab-panel" role="tabpanel" aria-labelledby="tabControl">
-        <!-- Hemisphere Switcher -->
-        <section class="panel-card">
-          <h2 class="panel-heading">เลือกซีกฟ้า</h2>
-          <div class="segmented-control" role="group" aria-label="สลับซีกฟ้า">
-            <button
-              type="button"
-              id="hemiNorthBtn"
-              class="seg-btn"
-              aria-pressed="true"
-            >
-              ซีกฟ้าเหนือ (N)
-            </button>
-            <button
-              type="button"
-              id="hemiSouthBtn"
-              class="seg-btn"
-              aria-pressed="false"
-            >
-              ซีกฟ้าใต้ (S)
-            </button>
-          </div>
-          <p id="hemisphereTip" class="panel-subnote">
-            คำแนะนำ: หันหน้าไปทางทิศเหนือ แล้วยกแผนที่ดาวขึ้นเทียบท้องฟ้า
-          </p>
-        </section>
+        <div class="gg-sidebar-header">
+          <h2 class="gg-sidebar-title">🛠️ แผงควบคุมแผนที่ดาว</h2>
+          <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" style="width:34px;height:34px;"
+            aria-label="พับเก็บเมนู">✕</button>
+        </div>
 
-        <!-- Date & Time Sync -->
-        <section class="panel-card">
-          <h2 class="panel-heading">
-            <span>วันและเวลา</span>
-            <span id="thaiDateReadout" class="thai-date-readout">--</span>
-          </h2>
-
-          <div class="quick-action-row">
-            <button type="button" id="liveModeBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false" data-tooltip="อัปเดตตำแหน่งดาวตามเวลาจริงอัตโนมัติ">
-              ตามเวลาจริง
+        <div class="gg-sidebar-body">
+          <div class="panel-tabs" role="tablist" aria-label="หมวดหมู่เครื่องมือ">
+            <button type="button" role="tab" id="tabControl" class="panel-tab" aria-selected="true"
+              aria-controls="panelControl">
+              ควบคุม
             </button>
-            <button type="button" id="nowBtn" class="btn btn-compact btn-primary">
-              เวลาปัจจุบัน
+            <button type="button" role="tab" id="tabConstellations" class="panel-tab" aria-selected="false"
+              aria-controls="panelConstellations">
+              กลุ่มดาว
+            </button>
+            <button type="button" role="tab" id="tabQuiz" class="panel-tab" aria-selected="false"
+              aria-controls="panelQuiz">
+              แบบฝึกหัด
+            </button>
+            <button type="button" role="tab" id="tabField" class="panel-tab" aria-selected="false"
+              aria-controls="panelField">
+              ภาคสนาม
             </button>
           </div>
 
-          <div class="field-grid">
-            <div class="field-group">
-              <label class="field-label" for="dateInput">วันที่ (ค.ศ.)</label>
-              <input type="date" id="dateInput" class="text-input">
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="timeInput">เวลา (24 ชม.)</label>
-              <input type="time" id="timeInput" class="text-input" step="60">
-            </div>
-          </div>
+          <!-- TAB 1: Control (ย้ายปุ่มซีกฟ้าลงไปแถบล่างแล้ว เหลือวัน-เวลาโล่งๆ สบายตา!) -->
+          <div id="panelControl" class="tab-panel" role="tabpanel" aria-labelledby="tabControl">
+            <!-- เก็บ element คำแนะนำซ่อนไว้เพื่อไม่ให้ js/app.js อ้างอิง null -->
+            <p id="hemisphereTip" hidden></p>
 
-          <div class="slider-wrap">
-            <div class="slider-header">
-              <label for="timeSlider">เลื่อนเวลา (00:00 - 23:59 น.)</label>
-              <span id="sliderTimeBadge" class="slider-value-badge">--:-- น.</span>
-            </div>
-            <input
-              type="range"
-              id="timeSlider"
-              class="time-slider"
-              min="0"
-              max="1439"
-              step="1"
-              value="720"
-              aria-valuetext="12:00 น."
-            >
-            <div class="slider-ticks" aria-hidden="true">
-              <span>00:00</span>
-              <span>06:00</span>
-              <span>12:00</span>
-              <span>18:00</span>
-              <span>23:59</span>
-            </div>
-          </div>
-        </section>
+            <section class="panel-card">
+              <h2 class="panel-heading">
+                <span>วันและเวลา</span>
+                <span id="thaiDateReadout" class="thai-date-readout">--</span>
+              </h2>
 
-        <!-- Collapsible: Solar Ephemeris & Quick Sky Shortcuts -->
-        <details class="panel-accordion">
-          <summary class="accordion-summary">
-            <span>ดวงอาทิตย์ &amp; ช่วงเวลา</span>
-            <span id="solarSummaryHint" class="summary-meta">--:-- / --:--</span>
-          </summary>
-          <div class="accordion-body">
-            <div class="solar-strip" aria-label="เวลาดวงอาทิตย์และฟ้ามืดสนิทสำหรับ 15°N">
-              <div class="solar-chip">
-                <span class="solar-chip-label">อาทิตย์ขึ้น</span>
-                <span id="solarSunriseReadout" class="solar-chip-time">--:--</span>
+              <div class="quick-action-row">
+                <button type="button" id="liveModeBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false"
+                  data-tooltip="อัปเดตตำแหน่งดาวตามเวลาจริงอัตโนมัติ">
+                  ตามเวลาจริง
+                </button>
+                <button type="button" id="nowBtn" class="btn btn-compact btn-primary">
+                  เวลาปัจจุบัน
+                </button>
               </div>
-              <div class="solar-chip">
-                <span class="solar-chip-label">อาทิตย์ตก</span>
-                <span id="solarSunsetReadout" class="solar-chip-time">--:--</span>
+
+              <div class="field-grid">
+                <div class="field-group">
+                  <label class="field-label" for="dateInput">วันที่ (ค.ศ.)</label>
+                  <input type="date" id="dateInput" class="text-input">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="timeInput">เวลา (24 ชม.)</label>
+                  <input type="time" id="timeInput" class="text-input" step="60">
+                </div>
               </div>
-              <div class="solar-chip">
-                <span class="solar-chip-label">ฟ้ามืดสนิท</span>
-                <span id="solarDuskReadout" class="solar-chip-time">--:--</span>
+
+              <div class="slider-wrap">
+                <div class="slider-header">
+                  <label for="timeSlider">เลื่อนเวลา (00:00 - 23:59 น.)</label>
+                  <span id="sliderTimeBadge" class="slider-value-badge">--:-- น.</span>
+                </div>
+                <input type="range" id="timeSlider" class="time-slider" min="0" max="1439" step="1" value="720"
+                  aria-valuetext="12:00 น.">
+                <div class="slider-ticks" aria-hidden="true">
+                  <span>00:00</span>
+                  <span>06:00</span>
+                  <span>12:00</span>
+                  <span>18:00</span>
+                  <span>23:59</span>
+                </div>
               </div>
-            </div>
+            </section>
 
-            <div class="sky-shortcuts" role="group" aria-label="ปุ่มลัดช่วงเวลาดูดาว">
-              <button type="button" id="shortcutDuskBtn" class="shortcut-btn">พลบค่ำ</button>
-              <button type="button" id="shortcutMidnightBtn" class="shortcut-btn">เที่ยงคืน</button>
-              <button type="button" id="shortcutDawnBtn" class="shortcut-btn">ก่อนรุ่งสาง</button>
-            </div>
-          </div>
-        </details>
+            <details class="panel-accordion" open>
+              <summary class="accordion-summary">
+                <span>ดวงอาทิตย์ &amp; ช่วงเวลา</span>
+                <span id="solarSummaryHint" class="summary-meta">--:-- / --:--</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="solar-strip" aria-label="เวลาดวงอาทิตย์และฟ้ามืดสนิทสำหรับ 15°N">
+                  <div class="solar-chip">
+                    <span class="solar-chip-label">อาทิตย์ขึ้น</span>
+                    <span id="solarSunriseReadout" class="solar-chip-time">--:--</span>
+                  </div>
+                  <div class="solar-chip">
+                    <span class="solar-chip-label">อาทิตย์ตก</span>
+                    <span id="solarSunsetReadout" class="solar-chip-time">--:--</span>
+                  </div>
+                  <div class="solar-chip">
+                    <span class="solar-chip-label">ฟ้ามืดสนิท</span>
+                    <span id="solarDuskReadout" class="solar-chip-time">--:--</span>
+                  </div>
+                </div>
 
-        <!-- Collapsible: Time-lapse Animation -->
-        <details class="panel-accordion">
-          <summary class="accordion-summary">
-            <span>จำลองการหมุนท้องฟ้า</span>
-            <span id="timelapseSummaryHint" class="summary-meta">หยุดอยู่</span>
-          </summary>
-          <div class="accordion-body">
-            <div class="timelapse-row">
-              <button type="button" id="playPauseBtn" class="btn btn-primary timelapse-play-btn" aria-pressed="false">
-                <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path id="playIconPath" d="M8 5v14l11-7z"></path>
-                </svg>
-                <span id="playPauseLabel">เล่นแอนิเมชัน</span>
-              </button>
-            </div>
-
-            <div class="field-group">
-              <span class="field-label">ความเร็วจำลอง</span>
-              <div class="speed-pills" role="group" aria-label="ความเร็วแอนิเมชัน">
-                <button type="button" class="speed-pill" data-speed="0.25" aria-pressed="false">15 น./วิ</button>
-                <button type="button" class="speed-pill" data-speed="1" aria-pressed="true">1 ชม./วิ</button>
-                <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2 ชม./วิ</button>
-                <button type="button" class="speed-pill" data-speed="4" aria-pressed="false">4 ชม./วิ</button>
+                <div class="sky-shortcuts" role="group" aria-label="ปุ่มลัดช่วงเวลาดูดาว">
+                  <button type="button" id="shortcutDuskBtn" class="shortcut-btn">พลบค่ำ</button>
+                  <button type="button" id="shortcutMidnightBtn" class="shortcut-btn">เที่ยงคืน</button>
+                  <button type="button" id="shortcutDawnBtn" class="shortcut-btn">ก่อนรุ่งสาง</button>
+                </div>
               </div>
-            </div>
-          </div>
-        </details>
-
-        <!-- Collapsible: Astronomical Event Presets -->
-        <details class="panel-accordion">
-          <summary class="accordion-summary">
-            <span>วันสำคัญทางดาราศาสตร์</span>
-            <span class="summary-meta">6 เหตุการณ์</span>
-          </summary>
-          <div class="accordion-body">
-            <div id="presetGrid" class="preset-grid" role="group" aria-label="เลือกวันสำคัญทางดาราศาสตร์"></div>
-          </div>
-        </details>
-
-        <!-- Collapsible: Calibration Metrics -->
-        <details class="panel-accordion">
-          <summary class="accordion-summary">
-            <span>ข้อมูลการปรับเทียบ</span>
-            <span id="calibrationSummaryHint" class="summary-meta">LST --:--</span>
-          </summary>
-          <div class="accordion-body">
-            <div class="calibration-grid">
-              <div class="metric-box">
-                <span class="metric-label">ลำดับวันในรอบปี</span>
-                <span id="dayOfYearReadout" class="metric-value">-- / 365</span>
-              </div>
-              <div class="metric-box">
-                <span class="metric-label">มุมหมุนแผ่นดาว</span>
-                <span id="angleMetricReadout" class="metric-value">0.0°</span>
-              </div>
-              <div class="metric-box">
-                <span class="metric-label">เวลาดาราคติ (LST)</span>
-                <span id="lstMetricReadout" class="metric-value">--h --m</span>
-              </div>
-            </div>
-            <div class="calibration-formula" data-latex-display="true" data-latex="\begin{aligned} \mathrm{LST} &\approx \alpha_\odot + T_{\mathrm{local}} - 12^{\mathrm{h}} \\ \Delta\theta &\approx 15^\circ/\text{ชม.} \quad (360^\circ / 24^{\mathrm{h}}) \end{aligned}">LST ≈ α☉ + T_local − 12h   •   Δθ ≈ 15°/ชม. (360° / 24h)</div>
-          </div>
-        </details>
-      </div>
-
-      <!-- TAB 2: Constellations Finder -->
-      <div id="panelConstellations" class="tab-panel" role="tabpanel" aria-labelledby="tabConstellations" hidden>
-        <section class="panel-card">
-          <h2 class="panel-heading">ค้นหากลุ่มดาวเด่น (15°N)</h2>
-          <div class="field-group">
-            <label class="field-label" for="constellationSearch">ค้นหาชื่อกลุ่มดาวหรือดาวฤกษ์</label>
-            <input type="search" id="constellationSearch" class="text-input" placeholder="เช่น นายพราน, กางเขนใต้, เวกา...">
-          </div>
-          <div class="filter-pills" role="group" aria-label="ตัวกรองกลุ่มดาว">
-            <button type="button" class="filter-pill" data-filter="all" aria-pressed="true">ทั้งหมด</button>
-            <button type="button" class="filter-pill" data-filter="visible" aria-pressed="false">เห็นตอนนี้</button>
-            <button type="button" class="filter-pill" data-filter="north" aria-pressed="false">ซีกเหนือ</button>
-            <button type="button" class="filter-pill" data-filter="south" aria-pressed="false">ซีกใต้</button>
-          </div>
-          <div id="constellationList" class="constellation-list"></div>
-        </section>
-      </div>
-
-      <!-- TAB 3: Interactive Quiz -->
-      <div id="panelQuiz" class="tab-panel" role="tabpanel" aria-labelledby="tabQuiz" hidden>
-        <section class="panel-card">
-          <h2 class="panel-heading">
-            <span>แบบฝึกหัดอ่านแผนที่ดาว</span>
-            <span id="quizProgressReadout" class="summary-meta">ข้อ 1 / 8</span>
-          </h2>
-          <div class="quiz-stats-bar">
-            <div class="quiz-stat-group">
-              <span id="quizScoreReadout">คะแนน: 0 / 0</span>
-              <span id="quizStreakReadout">ต่อเนื่อง: 0</span>
-            </div>
-            <button type="button" id="quizResetBtn" class="btn btn-compact">เริ่มใหม่</button>
-          </div>
-
-          <div id="quizQuestionCard" class="quiz-card">
-            <h3 id="quizTitle" class="quiz-q-title">--</h3>
-            <p id="quizPrompt" class="quiz-q-prompt">--</p>
-            <p id="quizContextNote" class="quiz-context-note"></p>
-            <details id="quizHintDetails" class="quiz-hint-toggle">
-              <summary>ดูคำใบ้</summary>
-              <p id="quizHint" class="quiz-q-hint"></p>
             </details>
-            <div id="quizChoices" class="quiz-choices"></div>
-            <div id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
-            <div class="quiz-actions" role="group" aria-label="ควบคุมแบบฝึกหัด">
-              <button type="button" id="quizPrevBtn" class="btn btn-icon" aria-label="ข้อก่อนหน้า" data-tooltip="ข้อก่อนหน้า">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m15 18-6-6 6-6"></path>
-                </svg>
+
+            <details class="panel-accordion">
+              <summary class="accordion-summary">
+                <span>จำลองการหมุนท้องฟ้า</span>
+                <span id="timelapseSummaryHint" class="summary-meta">หยุดอยู่</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="timelapse-row">
+                  <button type="button" id="playPauseBtn" class="btn btn-primary timelapse-play-btn"
+                    aria-pressed="false">
+                    <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"
+                      aria-hidden="true">
+                      <path id="playIconPath" d="M8 5v14l11-7z"></path>
+                    </svg>
+                    <span id="playPauseLabel">เล่นแอนิเมชัน</span>
+                  </button>
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">ความเร็วจำลอง</span>
+                  <div class="speed-pills" role="group" aria-label="ความเร็วแอนิเมชัน">
+                    <button type="button" class="speed-pill" data-speed="0.25" aria-pressed="false">15 น./วิ</button>
+                    <button type="button" class="speed-pill" data-speed="1" aria-pressed="true">1 ชม./วิ</button>
+                    <button type="button" class="speed-pill" data-speed="2" aria-pressed="false">2 ชม./วิ</button>
+                    <button type="button" class="speed-pill" data-speed="4" aria-pressed="false">4 ชม./วิ</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="panel-accordion">
+              <summary class="accordion-summary">
+                <span>วันสำคัญทางดาราศาสตร์</span>
+                <span class="summary-meta">6 เหตุการณ์</span>
+              </summary>
+              <div class="accordion-body">
+                <div id="presetGrid" class="preset-grid" role="group" aria-label="เลือกวันสำคัญทางดาราศาสตร์"></div>
+              </div>
+            </details>
+
+            <details class="panel-accordion">
+              <summary class="accordion-summary">
+                <span>ข้อมูลการปรับเทียบ</span>
+                <span id="calibrationSummaryHint" class="summary-meta">LST --:--</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="calibration-grid">
+                  <div class="metric-box">
+                    <span class="metric-label">ลำดับวันในรอบปี</span>
+                    <span id="dayOfYearReadout" class="metric-value">-- / 365</span>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-label">มุมหมุนแผ่นดาว</span>
+                    <span id="angleMetricReadout" class="metric-value">0.0°</span>
+                  </div>
+                  <div class="metric-box">
+                    <span class="metric-label">เวลาดาราคติ (LST)</span>
+                    <span id="lstMetricReadout" class="metric-value">--h --m</span>
+                  </div>
+                </div>
+                <div class="calibration-formula" data-latex-display="true"
+                  data-latex="\begin{aligned} \mathrm{LST} &\approx \alpha_\odot + T_{\mathrm{local}} - 12^{\mathrm{h}} \\ \Delta\theta &\approx 15^\circ/\text{ชม.} \quad (360^\circ / 24^{\mathrm{h}}) \end{aligned}">
+                  LST ≈ α☉ + T_local − 12h • Δθ ≈ 15°/ชม. (360° / 24h)</div>
+              </div>
+            </details>
+          </div>
+
+          <!-- TAB 2: Constellations Finder -->
+          <div id="panelConstellations" class="tab-panel" role="tabpanel" aria-labelledby="tabConstellations" hidden>
+            <section class="panel-card">
+              <h2 class="panel-heading">ค้นหากลุ่มดาวเด่น (15°N)</h2>
+              <div class="field-group">
+                <label class="field-label" for="constellationSearch">ค้นหาชื่อกลุ่มดาวหรือดาวฤกษ์</label>
+                <input type="search" id="constellationSearch" class="text-input"
+                  placeholder="เช่น นายพราน, กางเขนใต้, เวกา...">
+              </div>
+              <div class="filter-pills" role="group" aria-label="ตัวกรองกลุ่มดาว">
+                <button type="button" class="filter-pill" data-filter="all" aria-pressed="true">ทั้งหมด</button>
+                <button type="button" class="filter-pill" data-filter="visible" aria-pressed="false">เห็นตอนนี้</button>
+                <button type="button" class="filter-pill" data-filter="north" aria-pressed="false">ซีกเหนือ</button>
+                <button type="button" class="filter-pill" data-filter="south" aria-pressed="false">ซีกใต้</button>
+              </div>
+              <div id="constellationList" class="constellation-list"></div>
+            </section>
+          </div>
+
+          <!-- TAB 3: Interactive Quiz -->
+          <div id="panelQuiz" class="tab-panel" role="tabpanel" aria-labelledby="tabQuiz" hidden>
+            <section class="panel-card">
+              <h2 class="panel-heading">
+                <span>แบบฝึกหัดอ่านแผนที่ดาว</span>
+                <span id="quizProgressReadout" class="summary-meta">ข้อ 1 / 8</span>
+              </h2>
+              <div class="quiz-stats-bar">
+                <div class="quiz-stat-group">
+                  <span id="quizScoreReadout">คะแนน: 0 / 0</span>
+                  <span id="quizStreakReadout">ต่อเนื่อง: 0</span>
+                </div>
+                <button type="button" id="quizResetBtn" class="btn btn-compact">เริ่มใหม่</button>
+              </div>
+
+              <div id="quizQuestionCard" class="quiz-card">
+                <h3 id="quizTitle" class="quiz-q-title">--</h3>
+                <p id="quizPrompt" class="quiz-q-prompt">--</p>
+                <p id="quizContextNote" class="quiz-context-note"></p>
+                <details id="quizHintDetails" class="quiz-hint-toggle">
+                  <summary>ดูคำใบ้</summary>
+                  <p id="quizHint" class="quiz-q-hint"></p>
+                </details>
+                <div id="quizChoices" class="quiz-choices"></div>
+                <div id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+                <div class="quiz-actions" role="group" aria-label="ควบคุมแบบฝึกหัด">
+                  <button type="button" id="quizPrevBtn" class="btn btn-icon" aria-label="ข้อก่อนหน้า"
+                    data-tooltip="ข้อก่อนหน้า">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 18-6-6 6-6"></path>
+                    </svg>
+                  </button>
+                  <button type="button" id="quizApplySetupBtn" class="btn btn-icon"
+                    aria-label="ตั้งค่าแผนที่ดาวตามโจทย์ข้อนี้" data-tooltip="ตั้งค่าแผนที่ดาวตามโจทย์ข้อนี้">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                      <path d="M3 3v5h5"></path>
+                    </svg>
+                  </button>
+                  <button type="button" id="quizCheckRotateBtn" class="btn btn-icon btn-primary"
+                    aria-label="ตรวจมุมหมุน" data-tooltip="ตรวจมุมหมุน" hidden>
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </button>
+                  <button type="button" id="quizNextBtn" class="btn btn-icon" aria-label="ข้อถัดไป"
+                    data-tooltip="ข้อถัดไป">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 18 6-6-6-6"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- TAB 4: Field Stargazing Tools & PWA -->
+          <div id="panelField" class="tab-panel" role="tabpanel" aria-labelledby="tabField" hidden>
+            <section class="panel-card">
+              <h2 class="panel-heading">เครื่องมือดูดาวภาคสนาม</h2>
+
+              <div class="field-toggle-row">
+                <div class="field-group">
+                  <span class="field-label">โหมดไฟฉายสีแดง</span>
+                  <span class="panel-subnote">ลดแสงสีฟ้า ถนอมสายตาในที่มืด</span>
+                </div>
+                <button type="button" id="fieldNightVisionBtn" class="btn btn-compact btn-toggle" aria-pressed="false">
+                  ปิดอยู่
+                </button>
+              </div>
+
+              <div class="slider-wrap">
+                <div class="slider-header">
+                  <label for="dimmerSlider">หรี่ความสว่างหน้าจอ (Dimmer)</label>
+                  <span id="dimmerBadge" class="slider-value-badge">100%</span>
+                </div>
+                <input type="range" id="dimmerSlider" class="time-slider" min="20" max="100" step="5" value="100"
+                  aria-valuetext="100%">
+              </div>
+
+              <div class="field-toggle-row">
+                <div class="field-group">
+                  <span class="field-label">หน้าจอเต็ม (Fullscreen)</span>
+                  <span class="panel-subnote">ขยายพื้นที่แผนที่ดาวเต็มหน้าจอ</span>
+                </div>
+                <button type="button" id="fieldFullscreenBtn" class="btn btn-compact field-toggle-btn"
+                  aria-pressed="false">
+                  เปิดเต็มจอ
+                </button>
+              </div>
+
+              <div class="field-toggle-row">
+                <div class="field-group">
+                  <span class="field-label">กันหน้าจอดับ (Wake Lock)</span>
+                  <span id="wakeLockNote" class="panel-subnote">เปิดค้างหน้าจอไว้ระหว่างดูดาว</span>
+                </div>
+                <button type="button" id="wakeLockBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false">
+                  ปิดอยู่
+                </button>
+              </div>
+            </section>
+
+            <section class="panel-card">
+              <h2 class="panel-heading">แอปออฟไลน์ (PWA)</h2>
+              <p id="pwaStatusText" class="panel-subnote">กำลังตรวจสอบสถานะโหมดออฟไลน์...</p>
+              <p id="pwaInstallGuide" class="panel-subnote"></p>
+              <button type="button" id="installAppBtn" class="btn btn-primary" hidden>
+                ติดตั้งแอปลงอุปกรณ์
               </button>
-              <button type="button" id="quizApplySetupBtn" class="btn btn-icon" aria-label="ตั้งค่าแผนที่ดาวตามโจทย์ข้อนี้" data-tooltip="ตั้งค่าแผนที่ดาวตามโจทย์ข้อนี้">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-                  <path d="M3 3v5h5"></path>
-                </svg>
-              </button>
-              <button type="button" id="quizCheckRotateBtn" class="btn btn-icon btn-primary" aria-label="ตรวจมุมหมุน" data-tooltip="ตรวจมุมหมุน" hidden>
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5"></path>
-                </svg>
-              </button>
-              <button type="button" id="quizNextBtn" class="btn btn-icon" aria-label="ข้อถัดไป" data-tooltip="ข้อถัดไป">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m9 18 6-6-6-6"></path>
-                </svg>
-              </button>
-            </div>
+            </section>
           </div>
-        </section>
-      </div>
+        </div>
 
-      <!-- TAB 4: Field Stargazing Tools & PWA -->
-      <div id="panelField" class="tab-panel" role="tabpanel" aria-labelledby="tabField" hidden>
-        <section class="panel-card">
-          <h2 class="panel-heading">เครื่องมือดูดาวภาคสนาม</h2>
-
-          <div class="field-toggle-row">
-            <div class="field-group">
-              <span class="field-label">โหมดไฟฉายสีแดง</span>
-              <span class="panel-subnote">ลดแสงสีฟ้า ถนอมสายตาในที่มืด</span>
-            </div>
-            <button type="button" id="fieldNightVisionBtn" class="btn btn-compact btn-toggle" aria-pressed="false">
-              ปิดอยู่
-            </button>
-          </div>
-
-          <div class="slider-wrap">
-            <div class="slider-header">
-              <label for="dimmerSlider">หรี่ความสว่างหน้าจอ (Dimmer)</label>
-              <span id="dimmerBadge" class="slider-value-badge">100%</span>
-            </div>
-            <input
-              type="range"
-              id="dimmerSlider"
-              class="time-slider"
-              min="20"
-              max="100"
-              step="5"
-              value="100"
-              aria-valuetext="100%"
-            >
-          </div>
-
-          <div class="field-toggle-row">
-            <div class="field-group">
-              <span class="field-label">หน้าจอเต็ม (Fullscreen)</span>
-              <span class="panel-subnote">ขยายพื้นที่แผนที่ดาวเต็มหน้าจอ</span>
-            </div>
-            <button type="button" id="fieldFullscreenBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false">
-              เปิดเต็มจอ
-            </button>
-          </div>
-
-          <div class="field-toggle-row">
-            <div class="field-group">
-              <span class="field-label">กันหน้าจอดับ (Wake Lock)</span>
-              <span id="wakeLockNote" class="panel-subnote">เปิดค้างหน้าจอไว้ระหว่างดูดาว</span>
-            </div>
-            <button type="button" id="wakeLockBtn" class="btn btn-compact field-toggle-btn" aria-pressed="false">
-              ปิดอยู่
-            </button>
-          </div>
-        </section>
-
-        <section class="panel-card">
-          <h2 class="panel-heading">แอปออฟไลน์ (PWA)</h2>
-          <p id="pwaStatusText" class="panel-subnote">กำลังตรวจสอบสถานะโหมดออฟไลน์...</p>
-          <p id="pwaInstallGuide" class="panel-subnote"></p>
-          <button type="button" id="installAppBtn" class="btn btn-primary" hidden>
-            ติดตั้งแอปลงอุปกรณ์
-          </button>
-        </section>
+        <div id="ggLabSwitcherSlot" class="gg-sidebar-footer"></div>
       </div>
     </aside>
   </main>
@@ -664,7 +1203,8 @@
       <h2 id="guideTitle" class="dialog-title">วิธีใช้งานแผนที่ดาว (ละติจูด 15° เหนือ)</h2>
       <form method="dialog">
         <button type="submit" class="btn btn-icon" aria-label="ปิดหน้าต่างวิธีใช้งาน">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12"></path>
           </svg>
         </button>
@@ -675,23 +1215,25 @@
       <article class="guide-step">
         <h3>1. เลือกซีกฟ้าและหันหน้าให้ถูกทิศ</h3>
         <p>
-          หากต้องการดูกลุ่มดาวทาง<strong>ซีกฟ้าเหนือ</strong> ให้หันหน้าไปทางทิศเหนือ แล้วจินตนาการยกแผนที่ดาวขึ้นทาบกับท้องฟ้าจริง
-          และหากดูกลุ่มดาวทาง<strong>ซีกฟ้าใต้</strong> ให้สลับโหมดซีกฟ้าใต้แล้วหันหน้าไปทางทิศใต้ (วงกลมสีแดงตรงกลางคือตำแหน่งขั้วฟ้าเหนือ/ขั้วฟ้าใต้ ส่วนจุดเหนือศีรษะอยู่บริเวณจุดศูนย์กลางวงมุมเงยด้านบน)
+          เลือกปุ่ม <strong>ซีกเหนือ (N)</strong> หรือ <strong>ซีกใต้ (S)</strong> ที่แถบควบคุมด้านล่าง
+          หากดูกลุ่มดาวทางซีกฟ้าเหนือ ให้หันหน้าไปทางทิศเหนือแล้วจินตนาการยกแผนที่ดาวขึ้นทาบกับท้องฟ้าจริง
+          และหากดูซีกฟ้าใต้ ให้หันหน้าไปทางทิศใต้
         </p>
       </article>
 
       <article class="guide-step">
         <h3>2. จับคู่ขีดเดือน-วันที่ กับขีดเวลา</h3>
         <p>
-          ใช้นิ้วหรือเมาส์ลากหมุนแผ่นดาว หรือตั้งวันที่และเวลาที่แผงควบคุม เพื่อหมุนให้ขีดวันที่รอบนอกตรงกับขีดเวลาบนขอบหน้ากาก
-          เช่น วันที่ 20 พฤศจิกายน เวลา 20:00 น. ในซีกฟ้าเหนือ จะเห็นกลุ่มดาวนายพรานกำลังขึ้นทางขอบฟ้าทิศตะวันออก
+          ใช้นิ้วหรือเมาส์ลากหมุนแผ่นดาว หรือตั้งวันที่และเวลาที่แผงควบคุม
+          เพื่อหมุนให้ขีดวันที่รอบนอกตรงกับขีดเวลาบนขอบหน้ากาก
         </p>
       </article>
 
       <article class="guide-step">
         <h3>3. อ่านเวลาดวงอาทิตย์ขึ้น-ตก จากเส้นสุริยะวิถี</h3>
         <p>
-          สังเกตเส้นสุริยะวิถี (วงรีประที่มีขีดวันที่กำกับบนแผ่นดาว) แล้วหมุนให้วันที่ที่ต้องการตัดกับเส้นขอบฟ้า<strong>ทิศตะวันออก</strong> (เวลาดวงอาทิตย์ขึ้น)
+          สังเกตเส้นสุริยะวิถี (วงรีประที่มีขีดวันที่กำกับบนแผ่นดาว)
+          แล้วหมุนให้วันที่ที่ต้องการตัดกับเส้นขอบฟ้า<strong>ทิศตะวันออก</strong> (เวลาดวงอาทิตย์ขึ้น)
           หรือ<strong>ทิศตะวันตก</strong> (เวลาดวงอาทิตย์ตก) จากนั้นอ่านเวลาที่ตรงกับขีดวันที่นั้นบนสเกลขอบหน้ากาก
         </p>
       </article>
@@ -699,8 +1241,9 @@
       <article class="guide-step">
         <h3>4. เคล็ดลับดูดาวกลางคืนจริง</h3>
         <p>
-          ใช้ปุ่ม<strong>ซูม (+/-)</strong> หรือถ่างสองนิ้วเพื่อขยายอ่านชื่อกลุ่มดาวภาษาไทย ดาวฤกษ์ และวัตถุท้องฟ้า (M/C catalog)
-          กดเปิด/ปิดปุ่ม<strong>เส้นพิกัด</strong>เพื่ออ่านเส้นเมริเดียนและวงมุมเงย (15°–75°) และเปิด<strong>โหมดไฟฉายสีแดง</strong>เพื่อลดแสงสีฟ้า ถนอมการปรับสภาพสายตาในที่มืด
+          ใช้ปุ่ม<strong>ซูม (+/-)</strong> หรือถ่างสองนิ้วเพื่อขยายอ่านชื่อกลุ่มดาวภาษาไทย ดาวฤกษ์ และวัตถุท้องฟ้า
+          กดเปิด/ปิดปุ่ม<strong>เส้นพิกัด</strong>เพื่ออ่านเส้นเมริเดียนและวงมุมเงย (15°–75°)
+          และเปิด<strong>โหมดไฟฉายสีแดง</strong>เพื่อลดแสงสีฟ้า ถนอมการปรับสภาพสายตาในที่มืด
         </p>
       </article>
     </div>
@@ -724,13 +1267,63 @@
     <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
   </div>
 
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-  <script defer src="./js/astronomy.js?v=3"></script>
-  <script defer src="./js/constellations.js?v=3"></script>
-  <script defer src="./js/quiz.js?v=3"></script>
-  <script defer src="./js/viewport.js?v=3"></script>
-  <script defer src="./js/tooltip.js?v=3"></script>
-  <script defer src="./js/math-render.js?v=3"></script>
-  <script defer src="./js/app.js?v=4"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
+    integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
+    crossorigin="anonymous"></script>
+  <script defer src="./js/astronomy.js?v=5"></script>
+  <script defer src="./js/constellations.js?v=5"></script>
+  <script defer src="./js/quiz.js?v=5"></script>
+  <script defer src="./js/viewport.js?v=5"></script>
+  <script defer src="./js/tooltip.js?v=5"></script>
+  <script defer src="./js/math-render.js?v=5"></script>
+  <script defer src="./js/app.js?v=5"></script>
+
+  <script type="module">
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';
+
+    const sidebarCtrl = initAuroraSidebar({
+      sidebarId: 'controlPanel',
+      currentLab: 'planisphere',
+      defaultOpenDesktop: true
+    });
+
+    document.getElementById('ggColorModeBtn')?.addEventListener('click', toggleColorMode);
+
+    document.getElementById('controlPanel')?.addEventListener('transitionend', () => {
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    const miniHud = document.getElementById('ggQuizMiniHud');
+    const miniPrompt = document.getElementById('ggQuizMiniPrompt');
+    const miniCheckBtn = document.getElementById('ggQuizMiniCheckBtn');
+    const miniOpenBtn = document.getElementById('ggQuizMiniOpenBtn');
+    const tabQuiz = document.getElementById('tabQuiz');
+    const quizPrompt = document.getElementById('quizPrompt');
+    const checkRotateBtn = document.getElementById('quizCheckRotateBtn');
+
+    function syncMiniQuizHud() {
+      const isQuizTab = tabQuiz?.getAttribute('aria-selected') === 'true';
+      const isSidebarClosed = !sidebarCtrl?.isOpen();
+      if (isQuizTab && isSidebarClosed) {
+        miniHud?.classList.add('is-active');
+        if (miniPrompt && quizPrompt) miniPrompt.textContent = quizPrompt.textContent || 'ภารกิจหมุนแผนที่ดาว';
+        if (miniCheckBtn && checkRotateBtn) miniCheckBtn.hidden = checkRotateBtn.hidden;
+      } else {
+        miniHud?.classList.remove('is-active');
+      }
+    }
+
+    miniCheckBtn?.addEventListener('click', () => {
+      checkRotateBtn?.click();
+      sidebarCtrl?.setOpen(true);
+    });
+    miniOpenBtn?.addEventListener('click', () => sidebarCtrl?.setOpen(true));
+
+    const observer = new MutationObserver(syncMiniQuizHud);
+    if (tabQuiz) observer.observe(tabQuiz, { attributes: true });
+    if (quizPrompt) observer.observe(quizPrompt, { childList: true, characterData: true, subtree: true });
+    if (document.body) observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  </script>
 </body>
+
 </html>

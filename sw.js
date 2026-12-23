@@ -1,4 +1,5 @@
-const CACHE_NAME = 'planisphere-v4';
+const CACHE_PREFIX = 'planisphere-';
+const CACHE_NAME = `${CACHE_PREFIX}v7`;
 
 const PRECACHE_URLS = [
   './',
@@ -21,7 +22,9 @@ const PRECACHE_URLS = [
   './assets/scale-2.webp',
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/icon.svg'
+  './assets/icon.svg',
+  './share/aurora-shell.css',
+  './share/aurora-sidebar.js'
 ];
 
 function isCodeAsset(pathname) {
@@ -40,7 +43,8 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          // ลบเฉพาะแคชเก่าของ planisphere เท่านั้น! ไม่ไปลบแคชของแล็บอื่นหรือเว็บคลัง
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
           .map((oldKey) => caches.delete(oldKey))
       )
     )
