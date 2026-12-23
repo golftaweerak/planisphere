@@ -94,7 +94,8 @@
       max-height: none !important;
       aspect-ratio: auto !important;
       margin: 0 !important;
-      padding: 0 !important;
+      padding: 52px 0 84px !important;
+      box-sizing: border-box !important;
       border: none !important;
       background: transparent !important;
       box-shadow: none !important;
@@ -105,6 +106,12 @@
 
     /* Disable will-change on zoom container so browsers render crisp 2048px textures */
     #planisphereCamera.planisphere-camera {
+      width: auto !important;
+      height: auto !important;
+      aspect-ratio: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
       will-change: auto !important;
       transform-style: flat !important;
     }
@@ -116,8 +123,8 @@
     }
 
     #planisphereStage.planisphere-stage {
-      width: min(88vw, calc(100dvh - var(--gg-header-height) - 128px), 840px) !important;
-      height: min(88vw, calc(100dvh - var(--gg-header-height) - 128px), 840px) !important;
+      width: min(92cqi, calc(100dvh - var(--gg-header-height) - 152px), 840px) !important;
+      height: min(92cqi, calc(100dvh - var(--gg-header-height) - 152px), 840px) !important;
     }
 
     /* ==========================================================================
@@ -373,10 +380,13 @@
         font-size: 0.75rem !important;
       }
 
+      #planisphereViewport.planisphere-viewport {
+        padding: 8px 0 42px !important;
+      }
+
       #planisphereStage.planisphere-stage {
         width: calc(100dvh - var(--gg-header-height) - 52px) !important;
         height: calc(100dvh - var(--gg-header-height) - 52px) !important;
-        margin-bottom: 34px !important;
       }
 
       .stage-toolbar {
@@ -538,6 +548,14 @@
       align-items: center;
     }
 
+    .lon-comp-section .text-input {
+      height: 36px !important;
+      min-height: 36px !important;
+      line-height: 1.2 !important;
+      padding: 0 0.55rem !important;
+      display: block;
+    }
+
     .lon-input-wrap {
       position: relative;
       display: flex;
@@ -546,13 +564,17 @@
     }
 
     .lon-input-wrap .text-input {
-      padding-right: 1.35rem !important;
+      padding-right: 1.4rem !important;
+      text-align: center;
       font-variant-numeric: tabular-nums;
     }
 
     .lon-unit {
       position: absolute;
-      right: 0.5rem;
+      top: 50%;
+      right: 0.48rem;
+      transform: translateY(-50%);
+      line-height: 1;
       font-size: 0.82rem;
       color: var(--gg-text-muted);
       pointer-events: none;
@@ -1198,15 +1220,10 @@
 
               <div class="lon-comp-section">
                 <div class="lon-comp-grid">
-                  <select id="observerLocationSelect" class="text-input" aria-label="สถานที่สังเกตการณ์">
-                    <option value="bangkok">กรุงเทพฯ (100.5°E)</option>
-                    <option value="chiang-mai">เชียงใหม่ (99.0°E)</option>
-                    <option value="nakhon-ratchasima">นครราชสีมา (102.1°E)</option>
-                    <option value="ubon">อุบลราชธานี (104.8°E)</option>
-                    <option value="hat-yai">หาดใหญ่ (100.5°E)</option>
-                    <option value="standard-105">เส้นมาตรฐาน (105.0°E)</option>
-                    <option value="custom">กำหนดเอง...</option>
-                  </select>
+                  <input type="search" id="observerLocationInput" class="text-input lon-search-input"
+                    list="thaiProvincesList" placeholder="ค้นหาจังหวัด (77 จังหวัด)..."
+                    value="กรุงเทพมหานคร" autocomplete="off" aria-label="ค้นหาและเลือกจังหวัดในประเทศไทย">
+                  <datalist id="thaiProvincesList"></datalist>
                   <div class="lon-input-wrap">
                     <input type="number" id="observerLonInput" class="text-input" min="-180" max="180" step="0.1"
                       value="100.5" aria-label="ลองจิจูดผู้สังเกต (องศา)">
@@ -1214,11 +1231,11 @@
                   </div>
                 </div>
                 <label class="lon-comp-toggle" for="longitudeCompToggle">
-                  <input type="checkbox" id="longitudeCompToggle" checked>
+                  <input type="checkbox" id="longitudeCompToggle">
                   <span>ชดเชยลองจิจูดจริง</span>
                 </label>
                 <div id="longitudeCompReadout" class="lon-comp-readout" aria-live="polite">
-                  เวลาขอบจาน (LMT): --:-- น.
+                  หมุนตรงเวลานาฬิกา --:-- น.
                 </div>
               </div>
             </section>
@@ -1532,13 +1549,13 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
     integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
     crossorigin="anonymous"></script>
-  <script defer src="./js/astronomy.js?v=6"></script>
+  <script defer src="./js/astronomy.js?v=7"></script>
   <script defer src="./js/constellations.js?v=5"></script>
   <script defer src="./js/quiz.js?v=5"></script>
   <script defer src="./js/viewport.js?v=5"></script>
   <script defer src="./js/tooltip.js?v=5"></script>
   <script defer src="./js/math-render.js?v=5"></script>
-  <script defer src="./js/app.js?v=6"></script>
+  <script defer src="./js/app.js?v=7"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';

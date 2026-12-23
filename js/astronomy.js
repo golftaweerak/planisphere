@@ -153,14 +153,139 @@
   const RAD_TO_DEG = 180 / Math.PI;
 
   const OBSERVER_LOCATIONS = [
-    { id: 'bangkok', label: 'กรุงเทพฯ (100.5°E)', latDeg: 13.75, lonDeg: 100.5, tzHours: 7 },
-    { id: 'chiang-mai', label: 'เชียงใหม่ (99.0°E)', latDeg: 18.79, lonDeg: 99.0, tzHours: 7 },
+    { id: 'bangkok', label: 'กรุงเทพมหานคร (100.5°E)', latDeg: 13.76, lonDeg: 100.5, tzHours: 7 },
+    { id: 'chiang-mai', label: 'เชียงใหม่ (98.99°E)', latDeg: 18.79, lonDeg: 98.99, tzHours: 7 },
     { id: 'nakhon-ratchasima', label: 'นครราชสีมา (102.1°E)', latDeg: 14.97, lonDeg: 102.1, tzHours: 7 },
-    { id: 'ubon', label: 'อุบลราชธานี (104.8°E)', latDeg: 15.24, lonDeg: 104.8, tzHours: 7 },
-    { id: 'hat-yai', label: 'หาดใหญ่ (100.5°E)', latDeg: 7.01, lonDeg: 100.47, tzHours: 7 },
-    { id: 'standard-105', label: 'เส้นมาตรฐาน (105.0°E)', latDeg: 15.0, lonDeg: 105.0, tzHours: 7 },
+    { id: 'ubon', label: 'อุบลราชธานี (104.85°E)', latDeg: 15.24, lonDeg: 104.85, tzHours: 7 },
+    { id: 'hat-yai', label: 'สงขลา (100.6°E)', latDeg: 7.2, lonDeg: 100.6, tzHours: 7 },
+    { id: 'standard-105', label: 'เส้นเวลามาตรฐาน (105.0°E)', latDeg: 15.0, lonDeg: 105.0, tzHours: 7 },
     { id: 'custom', label: 'กำหนดเอง...', latDeg: 15.0, lonDeg: 100.5, tzHours: 7 }
   ];
+
+  const STANDARD_MERIDIAN_LOCATION = {
+    name: 'เส้นเวลามาตรฐาน (105.0°E)',
+    latDeg: 15.0,
+    lonDeg: 105.0,
+    tzHours: 7
+  };
+
+  const THAILAND_PROVINCES = [
+    { name: 'กรุงเทพมหานคร', latDeg: 13.76, lonDeg: 100.5, tzHours: 7 },
+    { name: 'กระบี่', latDeg: 8.09, lonDeg: 98.91, tzHours: 7 },
+    { name: 'กาญจนบุรี', latDeg: 14.02, lonDeg: 99.53, tzHours: 7 },
+    { name: 'กาฬสินธุ์', latDeg: 16.43, lonDeg: 103.51, tzHours: 7 },
+    { name: 'กำแพงเพชร', latDeg: 16.48, lonDeg: 99.52, tzHours: 7 },
+    { name: 'ขอนแก่น', latDeg: 16.43, lonDeg: 102.83, tzHours: 7 },
+    { name: 'จันทบุรี', latDeg: 12.61, lonDeg: 102.1, tzHours: 7 },
+    { name: 'ฉะเชิงเทรา', latDeg: 13.69, lonDeg: 101.07, tzHours: 7 },
+    { name: 'ชลบุรี', latDeg: 13.36, lonDeg: 100.98, tzHours: 7 },
+    { name: 'ชัยนาท', latDeg: 15.19, lonDeg: 100.13, tzHours: 7 },
+    { name: 'ชัยภูมิ', latDeg: 15.81, lonDeg: 102.03, tzHours: 7 },
+    { name: 'ชุมพร', latDeg: 10.49, lonDeg: 99.18, tzHours: 7 },
+    { name: 'เชียงราย', latDeg: 19.91, lonDeg: 99.83, tzHours: 7 },
+    { name: 'เชียงใหม่', latDeg: 18.79, lonDeg: 98.99, tzHours: 7 },
+    { name: 'ตรัง', latDeg: 7.56, lonDeg: 99.61, tzHours: 7 },
+    { name: 'ตราด', latDeg: 12.24, lonDeg: 102.52, tzHours: 7 },
+    { name: 'ตาก', latDeg: 16.88, lonDeg: 99.13, tzHours: 7 },
+    { name: 'นครนายก', latDeg: 14.21, lonDeg: 101.21, tzHours: 7 },
+    { name: 'นครปฐม', latDeg: 13.82, lonDeg: 100.04, tzHours: 7 },
+    { name: 'นครพนม', latDeg: 17.41, lonDeg: 104.78, tzHours: 7 },
+    { name: 'นครราชสีมา', latDeg: 14.97, lonDeg: 102.1, tzHours: 7 },
+    { name: 'นครศรีธรรมราช', latDeg: 8.43, lonDeg: 99.96, tzHours: 7 },
+    { name: 'นครสวรรค์', latDeg: 15.7, lonDeg: 100.14, tzHours: 7 },
+    { name: 'นนทบุรี', latDeg: 13.86, lonDeg: 100.51, tzHours: 7 },
+    { name: 'นราธิวาส', latDeg: 6.43, lonDeg: 101.82, tzHours: 7 },
+    { name: 'น่าน', latDeg: 18.78, lonDeg: 100.78, tzHours: 7 },
+    { name: 'บึงกาฬ', latDeg: 18.36, lonDeg: 103.65, tzHours: 7 },
+    { name: 'บุรีรัมย์', latDeg: 14.99, lonDeg: 103.1, tzHours: 7 },
+    { name: 'ปทุมธานี', latDeg: 14.02, lonDeg: 100.53, tzHours: 7 },
+    { name: 'ประจวบคีรีขันธ์', latDeg: 11.81, lonDeg: 99.8, tzHours: 7 },
+    { name: 'ปราจีนบุรี', latDeg: 14.05, lonDeg: 101.37, tzHours: 7 },
+    { name: 'ปัตตานี', latDeg: 6.87, lonDeg: 101.25, tzHours: 7 },
+    { name: 'พระนครศรีอยุธยา', latDeg: 14.35, lonDeg: 100.57, tzHours: 7 },
+    { name: 'พะเยา', latDeg: 19.17, lonDeg: 99.9, tzHours: 7 },
+    { name: 'พังงา', latDeg: 8.45, lonDeg: 98.53, tzHours: 7 },
+    { name: 'พัทลุง', latDeg: 7.62, lonDeg: 100.08, tzHours: 7 },
+    { name: 'พิจิตร', latDeg: 16.44, lonDeg: 100.35, tzHours: 7 },
+    { name: 'พิษณุโลก', latDeg: 16.82, lonDeg: 100.26, tzHours: 7 },
+    { name: 'เพชรบุรี', latDeg: 13.11, lonDeg: 99.94, tzHours: 7 },
+    { name: 'เพชรบูรณ์', latDeg: 16.42, lonDeg: 101.16, tzHours: 7 },
+    { name: 'แพร่', latDeg: 18.14, lonDeg: 100.14, tzHours: 7 },
+    { name: 'ภูเก็ต', latDeg: 7.88, lonDeg: 98.39, tzHours: 7 },
+    { name: 'มหาสารคาม', latDeg: 16.18, lonDeg: 103.3, tzHours: 7 },
+    { name: 'มุกดาหาร', latDeg: 16.54, lonDeg: 104.72, tzHours: 7 },
+    { name: 'แม่ฮ่องสอน', latDeg: 19.3, lonDeg: 97.97, tzHours: 7 },
+    { name: 'ยโสธร', latDeg: 15.79, lonDeg: 104.15, tzHours: 7 },
+    { name: 'ยะลา', latDeg: 6.54, lonDeg: 101.28, tzHours: 7 },
+    { name: 'ร้อยเอ็ด', latDeg: 16.05, lonDeg: 103.65, tzHours: 7 },
+    { name: 'ระนอง', latDeg: 9.97, lonDeg: 98.64, tzHours: 7 },
+    { name: 'ระยอง', latDeg: 12.68, lonDeg: 101.28, tzHours: 7 },
+    { name: 'ราชบุรี', latDeg: 13.53, lonDeg: 99.81, tzHours: 7 },
+    { name: 'ลพบุรี', latDeg: 14.8, lonDeg: 100.65, tzHours: 7 },
+    { name: 'ลำปาง', latDeg: 18.29, lonDeg: 99.49, tzHours: 7 },
+    { name: 'ลำพูน', latDeg: 18.58, lonDeg: 99.01, tzHours: 7 },
+    { name: 'เลย', latDeg: 17.49, lonDeg: 101.72, tzHours: 7 },
+    { name: 'ศรีสะเกษ', latDeg: 15.12, lonDeg: 104.33, tzHours: 7 },
+    { name: 'สกลนคร', latDeg: 17.16, lonDeg: 104.15, tzHours: 7 },
+    { name: 'สงขลา', latDeg: 7.2, lonDeg: 100.6, tzHours: 7 },
+    { name: 'สตูล', latDeg: 6.62, lonDeg: 100.07, tzHours: 7 },
+    { name: 'สมุทรปราการ', latDeg: 13.6, lonDeg: 100.6, tzHours: 7 },
+    { name: 'สมุทรสงคราม', latDeg: 13.41, lonDeg: 100.0, tzHours: 7 },
+    { name: 'สมุทรสาคร', latDeg: 13.55, lonDeg: 100.27, tzHours: 7 },
+    { name: 'สระแก้ว', latDeg: 13.82, lonDeg: 102.07, tzHours: 7 },
+    { name: 'สระบุรี', latDeg: 14.53, lonDeg: 100.91, tzHours: 7 },
+    { name: 'สิงห์บุรี', latDeg: 14.89, lonDeg: 100.4, tzHours: 7 },
+    { name: 'สุโขทัย', latDeg: 17.01, lonDeg: 99.82, tzHours: 7 },
+    { name: 'สุพรรณบุรี', latDeg: 14.47, lonDeg: 100.12, tzHours: 7 },
+    { name: 'สุราษฎร์ธานี', latDeg: 9.14, lonDeg: 99.33, tzHours: 7 },
+    { name: 'สุรินทร์', latDeg: 14.88, lonDeg: 103.49, tzHours: 7 },
+    { name: 'หนองคาย', latDeg: 17.88, lonDeg: 102.74, tzHours: 7 },
+    { name: 'หนองบัวลำภู', latDeg: 17.2, lonDeg: 102.44, tzHours: 7 },
+    { name: 'อ่างทอง', latDeg: 14.59, lonDeg: 100.46, tzHours: 7 },
+    { name: 'อำนาจเจริญ', latDeg: 15.86, lonDeg: 104.63, tzHours: 7 },
+    { name: 'อุดรธานี', latDeg: 17.41, lonDeg: 102.79, tzHours: 7 },
+    { name: 'อุตรดิตถ์', latDeg: 17.62, lonDeg: 100.1, tzHours: 7 },
+    { name: 'อุทัยธานี', latDeg: 15.38, lonDeg: 100.02, tzHours: 7 },
+    { name: 'อุบลราชธานี', latDeg: 15.24, lonDeg: 104.85, tzHours: 7 }
+  ];
+
+  function findObserverLocation(query) {
+    if (!query || typeof query !== 'string') {
+      return null;
+    }
+    const clean = query.trim();
+    if (!clean) {
+      return null;
+    }
+    if (clean === STANDARD_MERIDIAN_LOCATION.name || clean === '105' || clean === '105.0' || clean === 'เส้นมาตรฐาน') {
+      return STANDARD_MERIDIAN_LOCATION;
+    }
+    const baseName = clean.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const aliasMap = {
+      'กรุงเทพฯ': 'กรุงเทพมหานคร',
+      'กทม': 'กรุงเทพมหานคร',
+      'กทม.': 'กรุงเทพมหานคร',
+      'อยุธยา': 'พระนครศรีอยุธยา',
+      'โคราช': 'นครราชสีมา',
+      'อุบล': 'อุบลราชธานี',
+      'อุดร': 'อุดรธานี',
+      'ขอนแก่น': 'ขอนแก่น',
+      'standard-105': STANDARD_MERIDIAN_LOCATION.name
+    };
+    const resolvedName = aliasMap[baseName] || baseName;
+    if (resolvedName === STANDARD_MERIDIAN_LOCATION.name) {
+      return STANDARD_MERIDIAN_LOCATION;
+    }
+    const exact = THAILAND_PROVINCES.find((p) => p.name === resolvedName);
+    if (exact) {
+      return exact;
+    }
+    const partial = THAILAND_PROVINCES.filter((p) => p.name.includes(resolvedName));
+    if (partial.length === 1) {
+      return partial[0];
+    }
+    return null;
+  }
 
   function getLongitudeOffsetInfo(observerLonDeg = THAILAND_LON, tzOffsetHours = THAILAND_TZ) {
     const standardMeridianDeg = tzOffsetHours * 15;
@@ -475,6 +600,9 @@
     THAILAND_LON,
     THAILAND_TZ,
     OBSERVER_LOCATIONS,
+    THAILAND_PROVINCES,
+    STANDARD_MERIDIAN_LOCATION,
+    findObserverLocation,
     DAYS_IN_MONTH,
     THAI_MONTHS,
     THAI_MONTHS_SHORT,

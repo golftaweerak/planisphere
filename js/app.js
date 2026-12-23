@@ -83,10 +83,16 @@
     const urlOverrides = astro.parseSkyParams(window.location.search);
 
     const savedLonRaw = Number(readStorage(OBSERVER_LON_KEY, String(astro.THAILAND_LON)));
+    const savedLocRaw = readStorage(OBSERVER_LOC_KEY, 'กรุงเทพมหานคร');
+    const savedLocResolved = astro.findObserverLocation(savedLocRaw);
+    const initialLocName = savedLocResolved ? savedLocResolved.name : savedLocRaw === 'bangkok' ? 'กรุงเทพมหานคร' : savedLocRaw;
     const initialLonDeg =
       Number.isFinite(savedLonRaw) && savedLonRaw >= -180 && savedLonRaw <= 180
         ? savedLonRaw
-        : astro.THAILAND_LON;
+        : savedLocResolved
+          ? savedLocResolved.lonDeg
+          : astro.THAILAND_LON;
+    const initialLatDeg = savedLocResolved ? savedLocResolved.latDeg : astro.THAILAND_LAT;
 
     const state = {
       hemisphere: urlOverrides.hemisphere || 'north',
@@ -99,8 +105,9 @@
       isLive: false,
       speedHoursPerSec: 1,
       timeDir: 1,
-      useLongitudeCompensation: readStorage(LONGITUDE_COMP_KEY, 'true') !== 'false',
-      observerLocationId: readStorage(OBSERVER_LOC_KEY, 'bangkok'),
+      useLongitudeCompensation: readStorage(LONGITUDE_COMP_KEY, 'false') === 'true',
+      observerLocationName: initialLocName === 'custom' ? 'กำหนดเอง' : initialLocName,
+      observerLatDeg: initialLatDeg,
       observerLonDeg: initialLonDeg,
       tzOffsetHours: astro.THAILAND_TZ,
       nightVision:
@@ -150,7 +157,8 @@
       timeSlider: document.getElementById('timeSlider'),
       sliderTimeBadge: document.getElementById('sliderTimeBadge'),
       longitudeCompToggle: document.getElementById('longitudeCompToggle'),
-      observerLocationSelect: document.getElementById('observerLocationSelect'),
+      observerLocationInput: document.getElementById('observerLocationInput'),
+      thaiProvincesList: document.getElementById('thaiProvincesList'),
       observerLonInput: document.getElementById('observerLonInput'),
       longitudeCompReadout: document.getElementById('longitudeCompReadout'),
       liveModeBtn: document.getElementById('liveModeBtn'),
@@ -579,8 +587,12 @@
       if (els.longitudeCompToggle) {
         els.longitudeCompToggle.checked = state.useLongitudeCompensation;
       }
-      if (els.observerLocationSelect && els.observerLocationSelect.value !== state.observerLocationId) {
-        els.observerLocationSelect.value = state.observerLocationId;
+      if (
+        els.observerLocationInput &&
+        document.activeElement !== els.observerLocationInput &&
+        els.observerLocationInput.value !== state.observerLocationName
+      ) {
+        els.observerLocationInput.value = state.observerLocationName;
       }
       if (
         els.observerLonInput &&
@@ -1196,20 +1208,50 @@
       });
     }
 
-    if (els.observerLocationSelect) {
-      els.observerLocationSelect.addEventListener('change', () => {
-        const chosenId = els.observerLocationSelect.value;
-        state.observerLocationId = chosenId;
-        writeStorage(OBSERVER_LOC_KEY, chosenId);
-        const match = (astro.OBSERVER_LOCATIONS || []).find((loc) => loc.id === chosenId);
-        if (match && match.id !== 'custom') {
-          state.observerLonDeg = match.lonDeg;
-          state.tzOffsetHours = match.tzHours;
-          writeStorage(OBSERVER_LON_KEY, state.observerLonDeg);
-          if (els.observerLonInput) {
-            els.observerLonInput.value = String(state.observerLonDeg);
-          }
-          syncTargetAngle(true);
+    if (els.thaiProvincesList && Array.isArray(astro.THAILAND_PROVINCES)) {
+      const frag = document.createDocumentFragment();
+      astro.THAILAND_PROVINCES.forEach((prov) => {
+        const opt = document.createElement('option');
+        opt.value = prov.name;
+        opt.label = `${prov.name} (${astro.formatLongitudeLabel(prov.lonDeg)})`;
+        frag.appendChild(opt);
+      });
+      if (astro.STANDARD_MERIDIAN_LOCATION) {
+        const stdOpt = document.createElement('option');
+        stdOpt.value = astro.STANDARD_MERIDIAN_LOCATION.name;
+        frag.appendChild(stdOpt);
+      }
+      els.thaiProvincesList.innerHTML = '';
+      els.thaiProvincesList.appendChild(frag);
+    }
+
+    if (els.observerLocationInput) {
+      els.observerLocationInput.addEventListener('focus', () => {
+        els.observerLocationInput.select();
+      });
+
+      const handleLocationInput = () => {
+        const match = astro.findObserverLocation(els.observerLocationInput.value);
+        if (!match) {
+          return;
+        }
+        state.observerLocationName = match.name;
+        state.observerLatDeg = match.latDeg;
+        state.observerLonDeg = match.lonDeg;
+        state.tzOffsetHours = match.tzHours;
+        writeStorage(OBSERVER_LOC_KEY, state.observerLocationName);
+        writeStorage(OBSERVER_LON_KEY, state.observerLonDeg);
+        if (els.observerLonInput) {
+          els.observerLonInput.value = String(state.observerLonDeg);
+        }
+        syncTargetAngle(true);
+      };
+
+      els.observerLocationInput.addEventListener('input', handleLocationInput);
+      els.observerLocationInput.addEventListener('change', handleLocationInput);
+      els.observerLocationInput.addEventListener('blur', () => {
+        if (!els.observerLocationInput.value.trim()) {
+          els.observerLocationInput.value = state.observerLocationName;
         }
       });
     }
@@ -1221,11 +1263,11 @@
           return;
         }
         state.observerLonDeg = val;
-        state.observerLocationId = 'custom';
+        state.observerLocationName = 'กำหนดเอง';
         writeStorage(OBSERVER_LON_KEY, state.observerLonDeg);
-        writeStorage(OBSERVER_LOC_KEY, 'custom');
-        if (els.observerLocationSelect) {
-          els.observerLocationSelect.value = 'custom';
+        writeStorage(OBSERVER_LOC_KEY, state.observerLocationName);
+        if (els.observerLocationInput) {
+          els.observerLocationInput.value = state.observerLocationName;
         }
         syncTargetAngle(true);
       });

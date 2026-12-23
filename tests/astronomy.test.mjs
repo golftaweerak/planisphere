@@ -388,3 +388,22 @@ test('getSiderealTimeForObserver differs by ~17.2 min between Bangkok and Ubon w
   });
   assertNear(bkkOff, ubonOff, 1e-12);
 });
+
+test('THAILAND_PROVINCES includes all 77 unique provinces with valid coordinates and lookup', () => {
+  assert.equal(astro.THAILAND_PROVINCES.length, 77);
+  const names = new Set(astro.THAILAND_PROVINCES.map((p) => p.name));
+  assert.equal(names.size, 77);
+
+  for (const prov of astro.THAILAND_PROVINCES) {
+    assert.ok(prov.latDeg >= 5 && prov.latDeg <= 21, `invalid lat for ${prov.name}: ${prov.latDeg}`);
+    assert.ok(prov.lonDeg >= 97 && prov.lonDeg <= 106, `invalid lon for ${prov.name}: ${prov.lonDeg}`);
+    assert.equal(prov.tzHours, 7);
+  }
+
+  assert.equal(astro.findObserverLocation('กรุงเทพมหานคร').lonDeg, 100.5);
+  assert.equal(astro.findObserverLocation('กรุงเทพฯ').name, 'กรุงเทพมหานคร');
+  assert.equal(astro.findObserverLocation('อุบลราชธานี').lonDeg, 104.85);
+  assert.equal(astro.findObserverLocation('แม่ฮ่องสอน').lonDeg, 97.97);
+  assert.equal(astro.findObserverLocation('ภูเก็ต').lonDeg, 98.39);
+  assert.equal(astro.findObserverLocation('เส้นเวลามาตรฐาน (105.0°E)').lonDeg, 105.0);
+});
