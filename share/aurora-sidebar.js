@@ -81,7 +81,15 @@ export function initAuroraSidebar({
 
   const toggleBtn = document.getElementById(toggleBtnId);
   const closeBtn = document.getElementById(closeBtnId);
-  const isDesktop = () => window.matchMedia('(min-width: 1100px) and (min-height: 600px)').matches;
+  const desktopMq = window.matchMedia('(min-width: 1100px) and (min-height: 600px)');
+  const isDesktop = () => desktopMq.matches;
+  desktopMq.addEventListener?.('change', (e) => {
+    if (!e.matches && isOpen()) {
+      setOpen(false);
+    } else if (e.matches && isOpen()) {
+      backdrop.classList.remove('is-visible');
+    }
+  });
 
 
   function setOpen(open) {
@@ -196,8 +204,8 @@ const LAB_SWITCHER_CONFIG = [
     id: 'spherical',
     label: '🌐 ทรงกลมฟ้า',
     hubHref: '../spherical-astronomy/',
-    standaloneHref: 'https://golftaweerak.github.io/Spherical-Astronomy/',
-    standaloneReady: false
+    standaloneHref: 'https://golftaweerak.github.io/SphericalAstronomy/',
+    standaloneReady: true
   },
   {
     id: 'stellar',
