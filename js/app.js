@@ -23,6 +23,9 @@
   const NIGHT_VISION_KEY = 'planisphere-night-vision';
   const SHOW_GRID_KEY = 'planisphere-show-grid';
   const DIMMER_KEY = 'planisphere-dimmer';
+  const LONGITUDE_COMP_KEY = 'planisphere-longitude-comp';
+  const OBSERVER_LON_KEY = 'planisphere-observer-lon';
+  const OBSERVER_LOC_KEY = 'planisphere-observer-loc';
 
   function readStorage(key, fallback) {
     try {
@@ -79,6 +82,12 @@
     const now = new Date();
     const urlOverrides = astro.parseSkyParams(window.location.search);
 
+    const savedLonRaw = Number(readStorage(OBSERVER_LON_KEY, String(astro.THAILAND_LON)));
+    const initialLonDeg =
+      Number.isFinite(savedLonRaw) && savedLonRaw >= -180 && savedLonRaw <= 180
+        ? savedLonRaw
+        : astro.THAILAND_LON;
+
     const state = {
       hemisphere: urlOverrides.hemisphere || 'north',
       year: urlOverrides.year ?? now.getFullYear(),
@@ -90,6 +99,10 @@
       isLive: false,
       speedHoursPerSec: 1,
       timeDir: 1,
+      useLongitudeCompensation: readStorage(LONGITUDE_COMP_KEY, 'true') !== 'false',
+      observerLocationId: readStorage(OBSERVER_LOC_KEY, 'bangkok'),
+      observerLonDeg: initialLonDeg,
+      tzOffsetHours: astro.THAILAND_TZ,
       nightVision:
         urlOverrides.nightVision !== undefined
           ? urlOverrides.nightVision
@@ -136,6 +149,10 @@
       shortcutDawnBtn: document.getElementById('shortcutDawnBtn'),
       timeSlider: document.getElementById('timeSlider'),
       sliderTimeBadge: document.getElementById('sliderTimeBadge'),
+      longitudeCompToggle: document.getElementById('longitudeCompToggle'),
+      observerLocationSelect: document.getElementById('observerLocationSelect'),
+      observerLonInput: document.getElementById('observerLonInput'),
+      longitudeCompReadout: document.getElementById('longitudeCompReadout'),
       liveModeBtn: document.getElementById('liveModeBtn'),
       nowBtn: document.getElementById('nowBtn'),
       playPauseBtn: document.getElementById('playPauseBtn'),
@@ -395,7 +412,11 @@
           stopTimelapse();
           stopLiveMode();
           const doy = getCurrentDayOfYear();
-          const best = constellationsMod.getBestNighttimeHour(item, doy, astro.getSolarEvents(doy));
+          const best = constellationsMod.getBestNighttimeHour(
+            item,
+            doy,
+            astro.getSolarEvents(doy, astro.THAILAND_LAT, state.observerLonDeg, state.tzOffsetHours)
+          );
           state.hourDecimal = best.hourDecimal;
           if (state.hemisphere !== item.hemisphere) {
             setHemisphere(item.hemisphere, { deferSync: true });
@@ -442,7 +463,12 @@
       ensureConstellationCards();
 
       const dayOfYear = getCurrentDayOfYear();
-      const solarEvents = astro.getSolarEvents(dayOfYear);
+      const solarEvents = astro.getSolarEvents(
+        dayOfYear,
+        astro.THAILAND_LAT,
+        state.observerLonDeg,
+        state.tzOffsetHours
+      );
       const isDaylight = state.hourDecimal >= solarEvents.sunrise && state.hourDecimal <= solarEvents.sunset;
       const query = state.constellationQuery.trim().toLowerCase();
       let visibleCount = 0;
@@ -491,6 +517,15 @@
       }
     }
 
+    function getEffectiveDiscHour(hour = state.hourDecimal) {
+      return astro.getLocalMeanTime(
+        hour,
+        state.observerLonDeg,
+        state.tzOffsetHours,
+        state.useLongitudeCompensation
+      );
+    }
+
     function renderUI(animateDisc) {
       const dayOfYear = getCurrentDayOfYear();
       const normalizedAngle = astro.normalizeAngle360(state.displayAngle);
@@ -501,8 +536,23 @@
       const thaiDateShort = astro.formatThaiDateShortLabel(state.year, state.month, state.day);
       const sliderMinutes = Math.min(1439, Math.round(astro.normalizeHours24(state.hourDecimal) * 60) % 1440);
       const asset = ASSETS[state.hemisphere];
-      const solar = astro.getSolarEvents(dayOfYear);
-      const lst = astro.getLocalSiderealTime(dayOfYear, state.hourDecimal);
+      const solar = astro.getSolarEvents(
+        dayOfYear,
+        astro.THAILAND_LAT,
+        state.observerLonDeg,
+        state.tzOffsetHours
+      );
+      const lonInfo = astro.getLongitudeOffsetInfo(state.observerLonDeg, state.tzOffsetHours);
+      const discHour = getEffectiveDiscHour(state.hourDecimal);
+      const lst = astro.getSiderealTimeForObserver({
+        year: state.year,
+        month: state.month,
+        day: state.day,
+        hourDecimal: state.hourDecimal,
+        observerLonDeg: state.observerLonDeg,
+        tzOffsetHours: state.tzOffsetHours,
+        useLongitudeCompensation: state.useLongitudeCompensation
+      });
 
       if (animateDisc) {
         els.starDiscLayer.classList.add('is-animating');
@@ -525,6 +575,29 @@
       els.thaiDateReadout.textContent = thaiDateFull;
       els.sliderTimeBadge.textContent = timeLabel;
       syncRangeVisuals(els.timeSlider, sliderMinutes, 0, 1439, timeLabel);
+
+      if (els.longitudeCompToggle) {
+        els.longitudeCompToggle.checked = state.useLongitudeCompensation;
+      }
+      if (els.observerLocationSelect && els.observerLocationSelect.value !== state.observerLocationId) {
+        els.observerLocationSelect.value = state.observerLocationId;
+      }
+      if (
+        els.observerLonInput &&
+        document.activeElement !== els.observerLonInput &&
+        Math.abs(Number(els.observerLonInput.value) - state.observerLonDeg) > 1e-6
+      ) {
+        els.observerLonInput.value = String(state.observerLonDeg);
+      }
+      if (els.longitudeCompReadout) {
+        const offsetText = astro.formatOffsetMinutes(lonInfo.offsetMinutes);
+        const meridianText = astro.formatLongitudeLabel(lonInfo.standardMeridianDeg);
+        if (state.useLongitudeCompensation) {
+          els.longitudeCompReadout.textContent = `เวลาขอบจาน (LMT): ${astro.formatThaiTimeLabel(discHour)} (${offsetText} จาก ${meridianText})`;
+        } else {
+          els.longitudeCompReadout.textContent = `หมุนตรงเวลานาฬิกา ${timeLabel} (ไม่ชดเชย ${offsetText})`;
+        }
+      }
 
       const sunriseText = astro.formatTimeHHMM(solar.sunrise);
       const sunsetText = astro.formatTimeHHMM(solar.sunset);
@@ -560,7 +633,7 @@
       const targetAngle = astro.angleFromDateTime(
         state.hemisphere,
         getCurrentDayOfYear(),
-        state.hourDecimal
+        getEffectiveDiscHour(state.hourDecimal)
       );
       if (animateDisc) {
         state.displayAngle += astro.shortestAngleDelta(state.displayAngle, targetAngle);
@@ -688,7 +761,7 @@
         const targetAngle = astro.angleFromDateTime(
           state.hemisphere,
           getCurrentDayOfYear(),
-          state.hourDecimal
+          getEffectiveDiscHour(state.hourDecimal)
         );
         state.displayAngle += astro.shortestAngleDelta(state.displayAngle, targetAngle);
         renderUI(false);
@@ -1035,12 +1108,17 @@
         renderUI(false);
       },
       onRotateEnd: () => {
-        const exactHour = astro.hourFromAngle(
+        const discHour = astro.hourFromAngle(
           state.hemisphere,
           getCurrentDayOfYear(),
           state.displayAngle
         );
-        state.hourDecimal = exactHour;
+        state.hourDecimal = astro.getStandardTimeFromDiscHour(
+          discHour,
+          state.observerLonDeg,
+          state.tzOffsetHours,
+          state.useLongitudeCompensation
+        );
         renderUI(false);
       },
       onZoomChange: (zoom) => {
@@ -1104,11 +1182,54 @@
       const targetAngle = astro.angleFromDateTime(
         state.hemisphere,
         getCurrentDayOfYear(),
-        state.hourDecimal
+        getEffectiveDiscHour(state.hourDecimal)
       );
       state.displayAngle += astro.shortestAngleDelta(state.displayAngle, targetAngle);
       renderUI(false);
     });
+
+    if (els.longitudeCompToggle) {
+      els.longitudeCompToggle.addEventListener('change', () => {
+        state.useLongitudeCompensation = Boolean(els.longitudeCompToggle.checked);
+        writeStorage(LONGITUDE_COMP_KEY, state.useLongitudeCompensation);
+        syncTargetAngle(true);
+      });
+    }
+
+    if (els.observerLocationSelect) {
+      els.observerLocationSelect.addEventListener('change', () => {
+        const chosenId = els.observerLocationSelect.value;
+        state.observerLocationId = chosenId;
+        writeStorage(OBSERVER_LOC_KEY, chosenId);
+        const match = (astro.OBSERVER_LOCATIONS || []).find((loc) => loc.id === chosenId);
+        if (match && match.id !== 'custom') {
+          state.observerLonDeg = match.lonDeg;
+          state.tzOffsetHours = match.tzHours;
+          writeStorage(OBSERVER_LON_KEY, state.observerLonDeg);
+          if (els.observerLonInput) {
+            els.observerLonInput.value = String(state.observerLonDeg);
+          }
+          syncTargetAngle(true);
+        }
+      });
+    }
+
+    if (els.observerLonInput) {
+      els.observerLonInput.addEventListener('input', () => {
+        const val = Number(els.observerLonInput.value);
+        if (!Number.isFinite(val) || val < -180 || val > 180) {
+          return;
+        }
+        state.observerLonDeg = val;
+        state.observerLocationId = 'custom';
+        writeStorage(OBSERVER_LON_KEY, state.observerLonDeg);
+        writeStorage(OBSERVER_LOC_KEY, 'custom');
+        if (els.observerLocationSelect) {
+          els.observerLocationSelect.value = 'custom';
+        }
+        syncTargetAngle(true);
+      });
+    }
 
     els.nowBtn.addEventListener('click', () => {
       stopTimelapse();
@@ -1131,7 +1252,12 @@
       els.shortcutDuskBtn.addEventListener('click', () => {
         stopTimelapse();
         stopLiveMode();
-        const solar = astro.getSolarEvents(getCurrentDayOfYear());
+        const solar = astro.getSolarEvents(
+          getCurrentDayOfYear(),
+          astro.THAILAND_LAT,
+          state.observerLonDeg,
+          state.tzOffsetHours
+        );
         state.hourDecimal = solar.astronomicalDusk;
         syncTargetAngle(true);
       });
@@ -1150,7 +1276,12 @@
       els.shortcutDawnBtn.addEventListener('click', () => {
         stopTimelapse();
         stopLiveMode();
-        const solar = astro.getSolarEvents(getCurrentDayOfYear());
+        const solar = astro.getSolarEvents(
+          getCurrentDayOfYear(),
+          astro.THAILAND_LAT,
+          state.observerLonDeg,
+          state.tzOffsetHours
+        );
         state.hourDecimal = solar.astronomicalDawn;
         syncTargetAngle(true);
       });

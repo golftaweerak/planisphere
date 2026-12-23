@@ -152,6 +152,125 @@
   const DEG_TO_RAD = Math.PI / 180;
   const RAD_TO_DEG = 180 / Math.PI;
 
+  const OBSERVER_LOCATIONS = [
+    { id: 'bangkok', label: 'กรุงเทพฯ (100.5°E)', latDeg: 13.75, lonDeg: 100.5, tzHours: 7 },
+    { id: 'chiang-mai', label: 'เชียงใหม่ (99.0°E)', latDeg: 18.79, lonDeg: 99.0, tzHours: 7 },
+    { id: 'nakhon-ratchasima', label: 'นครราชสีมา (102.1°E)', latDeg: 14.97, lonDeg: 102.1, tzHours: 7 },
+    { id: 'ubon', label: 'อุบลราชธานี (104.8°E)', latDeg: 15.24, lonDeg: 104.8, tzHours: 7 },
+    { id: 'hat-yai', label: 'หาดใหญ่ (100.5°E)', latDeg: 7.01, lonDeg: 100.47, tzHours: 7 },
+    { id: 'standard-105', label: 'เส้นมาตรฐาน (105.0°E)', latDeg: 15.0, lonDeg: 105.0, tzHours: 7 },
+    { id: 'custom', label: 'กำหนดเอง...', latDeg: 15.0, lonDeg: 100.5, tzHours: 7 }
+  ];
+
+  function getLongitudeOffsetInfo(observerLonDeg = THAILAND_LON, tzOffsetHours = THAILAND_TZ) {
+    const standardMeridianDeg = tzOffsetHours * 15;
+    const deltaLonDeg = observerLonDeg - standardMeridianDeg;
+    const offsetMinutes = deltaLonDeg * 4;
+    const offsetHours = offsetMinutes / 60;
+    return {
+      observerLonDeg,
+      tzOffsetHours,
+      standardMeridianDeg,
+      deltaLonDeg,
+      offsetMinutes,
+      offsetHours
+    };
+  }
+
+  function getLocalMeanTime(
+    standardHourDecimal,
+    observerLonDeg = THAILAND_LON,
+    tzOffsetHours = THAILAND_TZ,
+    useLongitudeCompensation = true
+  ) {
+    if (!useLongitudeCompensation) {
+      return normalizeHours24(standardHourDecimal);
+    }
+    const { offsetHours } = getLongitudeOffsetInfo(observerLonDeg, tzOffsetHours);
+    return normalizeHours24(standardHourDecimal + offsetHours);
+  }
+
+  function getStandardTimeFromDiscHour(
+    discHourDecimal,
+    observerLonDeg = THAILAND_LON,
+    tzOffsetHours = THAILAND_TZ,
+    useLongitudeCompensation = true
+  ) {
+    if (!useLongitudeCompensation) {
+      return normalizeHours24(discHourDecimal);
+    }
+    const { offsetHours } = getLongitudeOffsetInfo(observerLonDeg, tzOffsetHours);
+    return normalizeHours24(discHourDecimal - offsetHours);
+  }
+
+  function getJulianDateUTC(year, month, day, utcHourDecimal = 0) {
+    let y = year;
+    let m = month;
+    if (m <= 2) {
+      y -= 1;
+      m += 12;
+    }
+    const A = Math.floor(y / 100);
+    const B = 2 - A + Math.floor(A / 4);
+    const dayFraction = utcHourDecimal / 24;
+    return (
+      Math.floor(365.25 * (y + 4716)) +
+      Math.floor(30.6001 * (m + 1)) +
+      day +
+      dayFraction +
+      B -
+      1524.5
+    );
+  }
+
+  function getGMSTHours(year, month, day, utcHourDecimal = 0) {
+    const jd = getJulianDateUTC(year, month, day, utcHourDecimal);
+    const d = jd - 2451545.0;
+    const T = d / 36525.0;
+    const gmstDeg =
+      280.46061837 +
+      360.98564736629 * d +
+      0.000387933 * T * T -
+      (T * T * T) / 38710000;
+    return normalizeHours24(gmstDeg / 15);
+  }
+
+  function getSiderealTimeForObserver({
+    year,
+    month,
+    day,
+    hourDecimal,
+    observerLonDeg = THAILAND_LON,
+    tzOffsetHours = THAILAND_TZ,
+    useLongitudeCompensation = true
+  }) {
+    const utcHourDecimal = hourDecimal - tzOffsetHours;
+    const gmstHours = getGMSTHours(year, month, day, utcHourDecimal);
+    const effectiveLonDeg = useLongitudeCompensation ? observerLonDeg : tzOffsetHours * 15;
+    return normalizeHours24(gmstHours + effectiveLonDeg / 15);
+  }
+
+  function formatLongitudeLabel(lonDeg) {
+    const rounded = Math.round(lonDeg * 10) / 10;
+    if (Math.abs(rounded) < 1e-6) {
+      return '0°';
+    }
+    const dir = rounded > 0 ? 'E' : 'W';
+    const absStr = Number.isInteger(Math.abs(rounded))
+      ? String(Math.abs(rounded))
+      : Math.abs(rounded).toFixed(1);
+    return `${absStr}°${dir}`;
+  }
+
+  function formatOffsetMinutes(offsetMinutes) {
+    const rounded = Math.round(offsetMinutes);
+    if (rounded === 0) {
+      return '0 นาที';
+    }
+    const sign = rounded > 0 ? '+' : '';
+    return `${sign}${rounded} นาที`;
+  }
+
   const ASTRONOMICAL_PRESETS = [
     {
       id: 'vernal-equinox',
@@ -355,6 +474,7 @@
     THAILAND_LAT,
     THAILAND_LON,
     THAILAND_TZ,
+    OBSERVER_LOCATIONS,
     DAYS_IN_MONTH,
     THAI_MONTHS,
     THAI_MONTHS_SHORT,
@@ -371,6 +491,12 @@
     stepDateTime,
     getSunRightAscension,
     getLocalSiderealTime,
+    getLongitudeOffsetInfo,
+    getLocalMeanTime,
+    getStandardTimeFromDiscHour,
+    getJulianDateUTC,
+    getGMSTHours,
+    getSiderealTimeForObserver,
     getSolarEvents,
     parseSkyParams,
     serializeSkyParams,
@@ -378,6 +504,8 @@
     formatThaiTimeLabel,
     formatLstHms,
     formatLstTex,
+    formatLongitudeLabel,
+    formatOffsetMinutes,
     formatThaiDateLabel,
     formatThaiDateShortLabel,
     formatISODate

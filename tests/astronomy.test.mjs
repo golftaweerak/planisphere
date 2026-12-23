@@ -333,3 +333,58 @@ test('extended parseSkyParams and serializeSkyParams handle tab and nv safely', 
   assert.equal(sanitized.tab, undefined);
   assert.equal(sanitized.nightVision, undefined);
 });
+
+test('getLongitudeOffsetInfo computes meridian, delta longitude, and minute offsets', () => {
+  const bkk = astro.getLongitudeOffsetInfo(100.5, 7);
+  assertNear(bkk.standardMeridianDeg, 105, 1e-9);
+  assertNear(bkk.deltaLonDeg, -4.5, 1e-9);
+  assertNear(bkk.offsetMinutes, -18, 1e-9);
+
+  const ubon = astro.getLongitudeOffsetInfo(104.8, 7);
+  assertNear(ubon.offsetMinutes, -0.8, 1e-9);
+
+  const std = astro.getLongitudeOffsetInfo(105.0, 7);
+  assertNear(std.offsetMinutes, 0, 1e-9);
+  assert.equal(astro.formatOffsetMinutes(std.offsetMinutes), '0 นาที');
+  assert.equal(astro.formatLongitudeLabel(105), '105°E');
+  assert.equal(astro.formatLongitudeLabel(-75), '75°W');
+
+  const nyEast = astro.getLongitudeOffsetInfo(-74, -5);
+  assertNear(nyEast.standardMeridianDeg, -75, 1e-9);
+  assertNear(nyEast.offsetMinutes, 4, 1e-9);
+  assert.equal(astro.formatOffsetMinutes(nyEast.offsetMinutes), '+4 นาที');
+});
+
+test('getLocalMeanTime and getStandardTimeFromDiscHour round-trip in both modes', () => {
+  const bkkLmt = astro.getLocalMeanTime(20.0, 100.5, 7, true);
+  assertNear(bkkLmt, 19.7, 1e-9);
+  assert.equal(astro.formatTimeHHMM(bkkLmt), '19:42');
+  assertNear(astro.getStandardTimeFromDiscHour(bkkLmt, 100.5, 7, true), 20.0, 1e-9);
+
+  const bkkUncomp = astro.getLocalMeanTime(20.0, 100.5, 7, false);
+  assertNear(bkkUncomp, 20.0, 1e-9);
+  assertNear(astro.getStandardTimeFromDiscHour(bkkUncomp, 100.5, 7, false), 20.0, 1e-9);
+});
+
+test('getSiderealTimeForObserver differs by ~17.2 min between Bangkok and Ubon when ON, and matches when OFF', () => {
+  const bkkOn = astro.getSiderealTimeForObserver({
+    year: 2026, month: 12, day: 23, hourDecimal: 20.0,
+    observerLonDeg: 100.5, tzOffsetHours: 7, useLongitudeCompensation: true
+  });
+  const ubonOn = astro.getSiderealTimeForObserver({
+    year: 2026, month: 12, day: 23, hourDecimal: 20.0,
+    observerLonDeg: 104.8, tzOffsetHours: 7, useLongitudeCompensation: true
+  });
+  const diffMinOn = astro.normalizeHours24(ubonOn - bkkOn) * 60;
+  assertNear(diffMinOn, 17.2, 1e-6);
+
+  const bkkOff = astro.getSiderealTimeForObserver({
+    year: 2026, month: 12, day: 23, hourDecimal: 20.0,
+    observerLonDeg: 100.5, tzOffsetHours: 7, useLongitudeCompensation: false
+  });
+  const ubonOff = astro.getSiderealTimeForObserver({
+    year: 2026, month: 12, day: 23, hourDecimal: 20.0,
+    observerLonDeg: 104.8, tzOffsetHours: 7, useLongitudeCompensation: false
+  });
+  assertNear(bkkOff, ubonOff, 1e-12);
+});
