@@ -165,6 +165,8 @@
       align-items: center !important;
       gap: 0.34rem !important;
       border-radius: 999px !important;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .stage-toolbar button,
@@ -262,24 +264,24 @@
       .stage-toolbar .hemi-dock-btn,
       .stage-toolbar .mode-btn {
         flex: 1 1 0 !important;
-        min-height: 32px !important;
-        height: 32px !important;
+        min-height: 34px !important;
+        height: 34px !important;
         padding: 0 0.35rem !important;
         font-size: 0.75rem !important;
         text-align: center !important;
       }
 
       .stage-toolbar .btn-icon {
-        width: 28px !important;
-        height: 28px !important;
-        min-width: 28px !important;
-        min-height: 28px !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
       }
 
       .stage-toolbar .btn-compact {
-        min-height: 28px !important;
-        height: 28px !important;
-        padding: 0 0.42rem !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        padding: 0 0.5rem !important;
         font-size: 0.74rem !important;
         gap: 0.22rem !important;
       }
@@ -295,21 +297,23 @@
       }
 
       .stage-toolbar .stage-rate-pill {
-        min-height: 28px !important;
-        height: 28px !important;
-        min-width: 2rem !important;
-        padding: 0 0.38rem !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        min-width: 2.15rem !important;
+        padding: 0 0.44rem !important;
         font-size: 0.74rem !important;
       }
     }
 
-    @media (max-width: 400px) and (orientation: portrait) {
+    @media (max-width: 480px) and (orientation: portrait) {
       .stage-status-pill {
         padding: 0.3rem 0.6rem !important;
         gap: 0.2rem 0.34rem !important;
         font-size: 0.74rem !important;
         flex-wrap: nowrap !important;
         white-space: nowrap !important;
+        user-select: none;
+        -webkit-user-select: none;
       }
 
       .stage-status-pill .status-angle {
@@ -317,39 +321,51 @@
       }
 
       .stage-toolbar {
-        padding: 0.38rem 0.36rem !important;
-        gap: 0.28rem 0.16rem !important;
+        padding: 0.4rem 0.42rem !important;
+        gap: 0.3rem 0.24rem !important;
+      }
+
+      /* Hide secondary +/- zoom micro-buttons on narrow portrait screens (pinch-zoom works natively) */
+      .stage-toolbar #zoomOutBtn,
+      .stage-toolbar #zoomInBtn {
+        display: none !important;
       }
 
       .stage-toolbar .btn-grid-toggle svg {
         display: none !important;
       }
 
+      .stage-toolbar .hemi-dock-btn,
+      .stage-toolbar .mode-btn {
+        min-height: 36px !important;
+        height: 36px !important;
+      }
+
       .stage-toolbar .btn-icon {
-        width: 26px !important;
-        height: 26px !important;
-        min-width: 26px !important;
-        min-height: 26px !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
       }
 
       .stage-toolbar .btn-compact {
-        min-height: 26px !important;
-        height: 26px !important;
-        padding: 0 0.34rem !important;
-        font-size: 0.72rem !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        padding: 0 0.5rem !important;
+        font-size: 0.74rem !important;
       }
 
       .stage-toolbar .zoom-readout {
-        min-width: 2rem !important;
-        font-size: 0.71rem !important;
+        min-width: 2.2rem !important;
+        font-size: 0.73rem !important;
       }
 
       .stage-toolbar .stage-rate-pill {
-        min-height: 26px !important;
-        height: 26px !important;
-        min-width: 1.75rem !important;
-        padding: 0 0.3rem !important;
-        font-size: 0.71rem !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        min-width: 2rem !important;
+        padding: 0 0.42rem !important;
+        font-size: 0.73rem !important;
       }
     }
 
