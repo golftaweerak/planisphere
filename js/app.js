@@ -741,22 +741,45 @@
       updateTimelapseSummaryUI();
     }
 
+    let timelapseRafId = 0;
+    let lastFrameTs = null;
+    let lastDomUpdateTs = 0;
+    let pausedTimelapseForHidden = false;
+    let pausedLiveForHidden = false;
+
     function stopTimelapse() {
+      pausedTimelapseForHidden = false;
+      if (timelapseRafId) {
+        window.cancelAnimationFrame(timelapseRafId);
+        timelapseRafId = 0;
+      }
+      lastFrameTs = null;
       if (!state.isPlaying) {
         return;
       }
       state.isPlaying = false;
+      renderUI(false);
       syncTransportUI();
     }
 
-    let lastFrameTs = null;
     function tickTimelapse(ts) {
+      timelapseRafId = 0;
       if (!state.isPlaying) {
         lastFrameTs = null;
         return;
       }
+      if (document.hidden) {
+        pausedTimelapseForHidden = true;
+        lastFrameTs = null;
+        return;
+      }
       if (lastFrameTs !== null) {
-        const dtSec = Math.min(0.1, (ts - lastFrameTs) / 1000);
+        const elapsedMs = ts - lastFrameTs;
+        if (elapsedMs < 15.5) {
+          timelapseRafId = window.requestAnimationFrame(tickTimelapse);
+          return;
+        }
+        const dtSec = Math.min(0.1, elapsedMs / 1000);
         const deltaHours = dtSec * state.speedHoursPerSec * state.timeDir;
         const stepped = astro.stepDateTime(
           state.year,
@@ -776,22 +799,37 @@
           getEffectiveDiscHour(state.hourDecimal)
         );
         state.displayAngle += astro.shortestAngleDelta(state.displayAngle, targetAngle);
-        renderUI(false);
+
+        // Update star disc transform smoothly every rendered frame
+        els.starDiscLayer.classList.remove('is-animating');
+        els.starDiscLayer.style.transform = `rotate(${state.displayAngle.toFixed(3)}deg)`;
+
+        // Throttle full DOM text/slider/constellation updates to ~80ms
+        if (ts - lastDomUpdateTs >= 80) {
+          lastDomUpdateTs = ts;
+          renderUI(false);
+        }
       }
       lastFrameTs = ts;
-      window.requestAnimationFrame(tickTimelapse);
+      timelapseRafId = window.requestAnimationFrame(tickTimelapse);
     }
 
     function startTimelapse() {
-      if (state.isPlaying) {
+      if (state.isPlaying || timelapseRafId) {
         syncTransportUI();
         return;
       }
       stopLiveMode();
       state.isPlaying = true;
       lastFrameTs = null;
+      lastDomUpdateTs = 0;
+      pausedTimelapseForHidden = false;
       syncTransportUI();
-      window.requestAnimationFrame(tickTimelapse);
+      if (document.hidden) {
+        pausedTimelapseForHidden = true;
+        return;
+      }
+      timelapseRafId = window.requestAnimationFrame(tickTimelapse);
     }
 
     function stepTransportDirection(dir) {
@@ -821,14 +859,15 @@
     }
 
     function stopLiveMode() {
-      if (!state.isLive) {
-        return;
-      }
-      state.isLive = false;
+      pausedLiveForHidden = false;
       if (liveTimer) {
         window.clearInterval(liveTimer);
         liveTimer = null;
       }
+      if (!state.isLive) {
+        return;
+      }
+      state.isLive = false;
       if (els.liveModeBtn) {
         els.liveModeBtn.setAttribute('aria-pressed', 'false');
       }
@@ -841,15 +880,20 @@
         liveTimer = null;
       }
       state.isLive = true;
+      pausedLiveForHidden = false;
       if (els.liveModeBtn) {
         els.liveModeBtn.setAttribute('aria-pressed', 'true');
       }
       applyCurrentSystemTime(true);
-      liveTimer = window.setInterval(() => {
-        if (state.isLive) {
-          applyCurrentSystemTime(false);
-        }
-      }, 15000);
+      if (document.hidden) {
+        pausedLiveForHidden = true;
+      } else {
+        liveTimer = window.setInterval(() => {
+          if (state.isLive) {
+            applyCurrentSystemTime(false);
+          }
+        }, 15000);
+      }
       showToast('เปิดโหมดอัปเดตตามเวลาจริงแล้ว');
     }
 
@@ -1564,13 +1608,54 @@
           await requestWakeLock();
         }
       });
-
-      document.addEventListener('visibilitychange', () => {
-        if (wakeLockDesired && document.visibilityState === 'visible') {
-          requestWakeLock();
-        }
-      });
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (state.isPlaying) {
+          pausedTimelapseForHidden = true;
+          if (timelapseRafId) {
+            window.cancelAnimationFrame(timelapseRafId);
+            timelapseRafId = 0;
+          }
+          lastFrameTs = null;
+        }
+        if (state.isLive) {
+          pausedLiveForHidden = true;
+          if (liveTimer) {
+            window.clearInterval(liveTimer);
+            liveTimer = null;
+          }
+        }
+        return;
+      }
+
+      if (pausedTimelapseForHidden && state.isPlaying && !timelapseRafId) {
+        pausedTimelapseForHidden = false;
+        lastFrameTs = null;
+        timelapseRafId = window.requestAnimationFrame(tickTimelapse);
+      } else {
+        pausedTimelapseForHidden = false;
+      }
+
+      if (pausedLiveForHidden && state.isLive) {
+        pausedLiveForHidden = false;
+        applyCurrentSystemTime(false);
+        if (!liveTimer) {
+          liveTimer = window.setInterval(() => {
+            if (state.isLive) {
+              applyCurrentSystemTime(false);
+            }
+          }, 15000);
+        }
+      } else {
+        pausedLiveForHidden = false;
+      }
+
+      if (wakeLockDesired && document.visibilityState === 'visible') {
+        requestWakeLock();
+      }
+    });
 
     // Shareable URL
     if (els.shareLinkBtn) {
@@ -1740,11 +1825,15 @@
           showToast('ติดตั้งผ่านเมนูเบราว์เซอร์', isIOS ? 'ใน Safari กด แชร์ → เพิ่มไปยังหน้าจอโฮม' : 'กดเมนู ⋮ ของ Chrome แล้วเลือก "ติดตั้งแอป"');
           return;
         }
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
-        if (choice && choice.outcome === 'accepted') {
-          els.installAppBtn.hidden = true;
-          showToast('ติดตั้งแอปแผนที่ดาวเรียบร้อย');
+        try {
+          await deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+          if (choice && choice.outcome === 'accepted') {
+            els.installAppBtn.hidden = true;
+            showToast('ติดตั้งแอปแผนที่ดาวเรียบร้อย');
+          }
+        } catch (_) {
+          showToast('ไม่สามารถเปิดหน้าต่างติดตั้งได้ในขณะนี้');
         }
         deferredInstallPrompt = null;
         updatePwaInstallGuide();

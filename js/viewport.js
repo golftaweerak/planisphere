@@ -41,14 +41,34 @@
     let prevPanPoint = null;
     let prevPinchDist = 0;
     let prevPinchMid = null;
+    let cachedDiscCenter = null;
+    let cachedBaseSize = null;
+
+    function updateLayoutCache() {
+      const discRect = starDiscEl.getBoundingClientRect();
+      cachedDiscCenter = {
+        centerX: discRect.left + discRect.width / 2,
+        centerY: discRect.top + discRect.height / 2
+      };
+      const vpRect = viewportEl.getBoundingClientRect();
+      cachedBaseSize = {
+        baseW: cameraEl.offsetWidth || vpRect.width,
+        baseH: cameraEl.offsetHeight || vpRect.height
+      };
+    }
 
     function getMaxPan() {
       if (zoom <= 1.001) {
         return { maxX: 0, maxY: 0 };
       }
-      const rect = viewportEl.getBoundingClientRect();
-      const baseW = cameraEl.offsetWidth || rect.width;
-      const baseH = cameraEl.offsetHeight || rect.height;
+      if (!cachedBaseSize) {
+        const rect = viewportEl.getBoundingClientRect();
+        cachedBaseSize = {
+          baseW: cameraEl.offsetWidth || rect.width,
+          baseH: cameraEl.offsetHeight || rect.height
+        };
+      }
+      const { baseW, baseH } = cachedBaseSize;
       const maxX = Math.max(0, (zoom - 1) * (baseW / 2) + baseW * 0.12);
       const maxY = Math.max(0, (zoom - 1) * (baseH / 2) + baseH * 0.12);
       return { maxX, maxY };
@@ -74,16 +94,19 @@
       viewportEl.dataset.panMode = (interactionMode === 'pan' || spacePanActive) ? 'true' : 'false';
     }
 
-    function getDiscCenter() {
-      const rect = starDiscEl.getBoundingClientRect();
-      return {
-        centerX: rect.left + rect.width / 2,
-        centerY: rect.top + rect.height / 2
-      };
+    function getDiscCenter(forceRefresh = false) {
+      if (forceRefresh || !cachedDiscCenter) {
+        const rect = starDiscEl.getBoundingClientRect();
+        cachedDiscCenter = {
+          centerX: rect.left + rect.width / 2,
+          centerY: rect.top + rect.height / 2
+        };
+      }
+      return cachedDiscCenter;
     }
 
-    function getPointerAngleFromCenter(clientX, clientY) {
-      const { centerX, centerY } = getDiscCenter();
+    function getPointerAngleFromCenter(clientX, clientY, forceRefresh = false) {
+      const { centerX, centerY } = getDiscCenter(forceRefresh);
       return Math.atan2(clientY - centerY, clientX - centerX) * RAD_TO_DEG;
     }
 
@@ -176,6 +199,8 @@
         button: e.button
       });
 
+      updateLayoutCache();
+
       if (activePointers.size === 1) {
         const shouldPan = e.button === 1 || spacePanActive || interactionMode === 'pan';
         if (shouldPan) {
@@ -184,7 +209,7 @@
           viewportEl.classList.add('is-dragging');
         } else {
           gestureType = 'rotate';
-          prevPointerAngle = getPointerAngleFromCenter(e.clientX, e.clientY);
+          prevPointerAngle = getPointerAngleFromCenter(e.clientX, e.clientY, false);
           viewportEl.classList.add('is-dragging');
           if (typeof onRotateStart === 'function') {
             onRotateStart();
@@ -236,7 +261,7 @@
       }
 
       if (gestureType === 'rotate') {
-        const { centerX, centerY } = getDiscCenter();
+        const { centerX, centerY } = getDiscCenter(false);
         if (Math.hypot(e.clientX - centerX, e.clientY - centerY) < 8) {
           return;
         }
@@ -272,7 +297,7 @@
           prevPanPoint = { x: remaining.clientX, y: remaining.clientY };
         } else {
           gestureType = 'rotate';
-          prevPointerAngle = getPointerAngleFromCenter(remaining.clientX, remaining.clientY);
+          prevPointerAngle = getPointerAngleFromCenter(remaining.clientX, remaining.clientY, true);
           if (typeof onRotateStart === 'function') {
             onRotateStart();
           }
@@ -341,6 +366,7 @@
     }
 
     function handleWindowResize() {
+      updateLayoutCache();
       applyCameraTransform();
     }
 

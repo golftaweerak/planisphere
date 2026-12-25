@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planisphere-';
-const CACHE_NAME = `${CACHE_PREFIX}v19`;
+const CACHE_NAME = `${CACHE_PREFIX}v20`;
 
 const PRECACHE_URLS = [
   './',
@@ -11,7 +11,7 @@ const PRECACHE_URLS = [
   './js/constellations.js',
   './js/quiz.js',
   './js/viewport.js',
-  './js/tooltip.js',
+  './share/tooltip.js',
   './js/math-render.js',
   './js/app.js',
   './assets/star-map-1.webp',
@@ -29,28 +29,48 @@ const PRECACHE_URLS = [
 ];
 
 function isCodeAsset(pathname) {
-  return pathname.endsWith('/') || /\.(?:html|css|js|webmanifest)$/i.test(pathname);
+  return pathname.endsWith('/') || /\.(?:html|css|js|mjs|webmanifest)$/i.test(pathname);
+}
+
+function isCacheable(res) {
+  return Boolean(res && res.status === 200 && (res.type === 'basic' || res.type === 'cors'));
+}
+
+function matchCurrentCache(req, opts) {
+  return caches.open(CACHE_NAME).then((c) => c.match(req, opts));
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.all(
+        PRECACHE_URLS.map(async (u) => {
+          const req = isCodeAsset(u) ? new Request(u, { cache: 'no-cache' }) : u;
+          const res = await fetch(req);
+          if (!isCacheable(res)) {
+            throw new Error(`Failed to precache ${u}: ${res ? res.status : 'no response'}`);
+          }
+          await cache.put(u, res);
+        })
+      );
+    })
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          // ลบเฉพาะแคชเก่าของ planisphere เท่านั้น! ไม่ไปลบแคชของแล็บอื่นหรือเว็บคลัง
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((oldKey) => caches.delete(oldKey))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            // ลบเฉพาะแคชเก่าของ planisphere เท่านั้น! ไม่ไปลบแคชของแล็บอื่นหรือเว็บคลัง
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((oldKey) => caches.delete(oldKey))
+        )
       )
-    )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -68,13 +88,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          if (response && response.ok) {
+          if (isCacheable(response)) {
             const copy = response.clone();
-            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)));
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy).catch(() => {}))
+            );
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => matchCurrentCache('./index.html', { ignoreSearch: true }))
     );
     return;
   }
@@ -83,26 +105,30 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          if (response && response.ok) {
+          if (isCacheable(response)) {
             const copy = response.clone();
-            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy)));
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy).catch(() => {}))
+            );
           }
           return response;
         })
-        .catch(() => caches.match(request, { ignoreSearch: true }))
+        .catch(() => matchCurrentCache(request, { ignoreSearch: true }))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
+    matchCurrentCache(request, { ignoreSearch: true }).then((cached) => {
       if (cached) {
         return cached;
       }
       return fetch(request).then((response) => {
-        if (response && response.ok) {
+        if (isCacheable(response)) {
           const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy)));
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy).catch(() => {}))
+          );
         }
         return response;
       });

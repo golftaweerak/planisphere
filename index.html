@@ -23,9 +23,9 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
     integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=19">
-  <link rel="stylesheet" href="./styles/main.css?v=19">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=8">
+  <link rel="stylesheet" href="./styles/tokens.css?v=20">
+  <link rel="stylesheet" href="./styles/main.css?v=20">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=9">
 
   <style>
     /* ==========================================================================
@@ -370,7 +370,13 @@
     }
 
     .stage-status-pill,
-    .stage-toolbar,
+    .stage-toolbar {
+      background: rgba(13, 19, 40, 0.92) !important;
+      border: 1px solid var(--gg-glass-border) !important;
+      box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight) !important;
+      color: var(--gg-text-main) !important;
+    }
+
     dialog.guide-dialog {
       background: var(--gg-glass-bg) !important;
       backdrop-filter: var(--gg-backdrop) !important;
@@ -875,7 +881,13 @@
       color: #334155 !important;
     }
 
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar {
+      background: rgba(255, 255, 255, 0.94) !important;
+    }
+
     html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-toast {
+      background: rgba(255, 255, 255, 0.96) !important;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16) !important;
     }
 
@@ -939,6 +951,11 @@
     }
 
     html[data-theme="night-vision"] .stage-status-pill,
+    html[data-theme="night-vision"] .stage-toolbar {
+      background: rgba(24, 4, 4, 0.94) !important;
+    }
+
+    html[data-theme="night-vision"] .stage-status-pill,
     html[data-theme="night-vision"] .stage-status-pill .status-datetime,
     html[data-theme="night-vision"] .stage-toolbar .zoom-readout {
       color: #fca5a5 !important;
@@ -949,6 +966,7 @@
 </head>
 
 <body>
+  <a href="#planisphereViewport" class="gg-skip-link">ข้ามไปยังแผนที่ดาว</a>
   <!-- Red-only luminance color matrix for Night Vision mode -->
   <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;">
     <defs>
@@ -1041,6 +1059,7 @@
 
   <main id="workspace" class="workspace">
     <section class="stage-section" aria-label="แผนที่ดาวแบบโต้ตอบ">
+      <h1 class="gg-sr-only">แผนที่ดาวหมุนจำลอง</h1>
       <!-- Floating Top HUD -->
       <div class="stage-top-hud">
         <div class="stage-status-pill">
@@ -1078,7 +1097,7 @@
             </div>
             <div id="coordinateGridLayer" class="coordinate-grid-layer" aria-hidden="true">
               <img id="coordinateGridImg" class="planisphere-img" src="./assets/scale-1.webp" width="1919" height="1919"
-                decoding="async" alt="" draggable="false">
+                fetchpriority="low" decoding="async" alt="" draggable="false">
             </div>
             <div id="horizonMaskLayer" class="horizon-mask-layer" aria-hidden="true">
               <img id="horizonMaskImg" class="planisphere-img" src="./assets/star-map-b-1.webp" width="1800"
@@ -1608,16 +1627,16 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
     integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
     crossorigin="anonymous"></script>
-  <script defer src="./js/astronomy.js?v=7"></script>
-  <script defer src="./js/constellations.js?v=5"></script>
-  <script defer src="./js/quiz.js?v=5"></script>
-  <script defer src="./js/viewport.js?v=5"></script>
-  <script defer src="./js/tooltip.js?v=5"></script>
-  <script defer src="./js/math-render.js?v=5"></script>
-  <script defer src="./js/app.js?v=19"></script>
+  <script defer src="./js/astronomy.js?v=20"></script>
+  <script defer src="./js/constellations.js?v=20"></script>
+  <script defer src="./js/quiz.js?v=20"></script>
+  <script defer src="./js/viewport.js?v=20"></script>
+  <script defer src="./share/tooltip.js?v=9"></script>
+  <script defer src="./js/math-render.js?v=20"></script>
+  <script defer src="./js/app.js?v=20"></script>
 
   <script type="module">
-    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=9';
 
     const sidebarCtrl = initAuroraSidebar({
       sidebarId: 'controlPanel',
@@ -1627,7 +1646,8 @@
 
     document.getElementById('ggColorModeBtn')?.addEventListener('click', toggleColorMode);
 
-    document.getElementById('controlPanel')?.addEventListener('transitionend', () => {
+    document.getElementById('controlPanel')?.addEventListener('transitionend', (e) => {
+      if (e.target !== e.currentTarget) return;
       window.dispatchEvent(new Event('resize'));
     });
 

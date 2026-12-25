@@ -9,9 +9,30 @@
       return null;
     }
 
-    const supportsPopover = typeof tooltipEl.showPopover === 'function' && typeof tooltipEl.hidePopover === 'function';
+    const supportsPopover =
+      typeof tooltipEl.showPopover === 'function' && typeof tooltipEl.hidePopover === 'function';
     const reduceMotionQuery =
       typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+    // Fallback when popover="hint" falls back to manual in older engines
+    const probe = document.createElement('div');
+    probe.popover = 'hint';
+    if (probe.popover !== 'hint') {
+      document.addEventListener(
+        'beforetoggle',
+        ({ target, newState }) => {
+          if (
+            newState === 'open' &&
+            target.getAttribute('popover') === 'hint' &&
+            target.id &&
+            document.querySelector(`[popovertarget="${CSS.escape(target.id)}"]`)
+          ) {
+            target.popover = 'auto';
+          }
+        },
+        true
+      );
+    }
 
     let activeTrigger = null;
     let showTimer = null;
@@ -63,9 +84,7 @@
           if (tooltipEl.matches(':popover-open')) {
             tooltipEl.hidePopover();
           }
-        } catch (_) {
-          // Ignore InvalidStateError when popover is already closed
-        }
+        } catch (_err) {}
       }
       tooltipEl.classList.remove('is-open');
     }
@@ -129,21 +148,18 @@
       const tipRect = tooltipEl.getBoundingClientRect();
 
       let placement = trigger.dataset.tooltipPos === 'bottom' ? 'bottom' : 'top';
-      let top = placement === 'bottom'
-        ? triggerRect.bottom + gap
-        : triggerRect.top - tipRect.height - gap;
+      let top =
+        placement === 'bottom'
+          ? triggerRect.bottom + gap
+          : triggerRect.top - tipRect.height - gap;
 
       if (placement === 'top' && top < 8) {
-        const spaceBelow = vh - triggerRect.bottom;
-        const spaceAbove = triggerRect.top;
-        if (spaceBelow > spaceAbove) {
+        if (vh - triggerRect.bottom > triggerRect.top) {
           placement = 'bottom';
           top = triggerRect.bottom + gap;
         }
       } else if (placement === 'bottom' && top + tipRect.height > vh - 8) {
-        const spaceAbove = triggerRect.top;
-        const spaceBelow = vh - triggerRect.bottom;
-        if (spaceAbove > spaceBelow) {
+        if (triggerRect.top > vh - triggerRect.bottom) {
           placement = 'top';
           top = triggerRect.top - tipRect.height - gap;
         }
@@ -215,7 +231,7 @@
           if (!tooltipEl.matches(':popover-open')) {
             tooltipEl.showPopover();
           }
-        } catch (_) {
+        } catch (_err) {
           tooltipEl.classList.add('is-open');
         }
       } else {
@@ -331,7 +347,7 @@
       let isFocusVisible = false;
       try {
         isFocusVisible = trigger.matches(':focus-visible');
-      } catch (_) {
+      } catch (_err) {
         isFocusVisible = !lastInteractionWasPointer;
       }
       if (isFocusVisible) {
@@ -385,13 +401,19 @@
     return controller;
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureInit);
-  } else {
-    ensureInit();
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensureInit);
+    } else {
+      ensureInit();
+    }
   }
 
-  root.PlanisphereTooltip = {
-    initTooltips: ensureInit
-  };
-})(typeof window !== 'undefined' ? window : globalThis);
+  const api = { initTooltips: ensureInit };
+  root.GGTooltip = api;
+  root.PlanisphereTooltip = api;
+  root.SphericalTooltip = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
