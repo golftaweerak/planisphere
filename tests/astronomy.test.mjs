@@ -442,7 +442,7 @@ test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Tau
 
   // Hygiene checks
   const sw = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('v31') && sw.includes('sky-preview.js'));
+  assert.ok(sw.includes('v32') && sw.includes('sky-preview.js'));
   const spSrc = fs.readFileSync(path.join(rootDir, 'js/sky-preview.js'), 'utf8');
   const spCode = spSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.equal(/\.roundRect\s*\(/.test(spCode), false, 'sky-preview.js must have zero roundRect pills');
