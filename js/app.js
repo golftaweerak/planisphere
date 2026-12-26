@@ -60,6 +60,7 @@
     const constellationsMod = window.PlanisphereConstellations;
     const quizMod = window.PlanisphereQuiz;
     const mathRender = window.PlanisphereMath || null;
+    const skyPreviewMod = window.PlanisphereSkyPreview || null;
 
     if (!astro || !viewportMod) {
       return;
@@ -352,6 +353,7 @@
         els.fieldNightVisionBtn.textContent = state.nightVision ? 'เปิดอยู่' : 'ปิดอยู่';
       }
       writeStorage(NIGHT_VISION_KEY, state.nightVision);
+      if (typeof renderSkyPreviewIfOpen === 'function') renderSkyPreviewIfOpen();
     }
 
     function applyGridVisibility(visible) {
@@ -423,7 +425,7 @@
           const best = constellationsMod.getBestNighttimeHour(
             item,
             doy,
-            astro.getSolarEvents(doy, astro.THAILAND_LAT, state.observerLonDeg, state.tzOffsetHours)
+            astro.getSolarEvents(doy, state.observerLatDeg, state.observerLonDeg, state.tzOffsetHours)
           );
           state.hourDecimal = best.hourDecimal;
           if (state.hemisphere !== item.hemisphere) {
@@ -473,7 +475,7 @@
       const dayOfYear = getCurrentDayOfYear();
       const solarEvents = astro.getSolarEvents(
         dayOfYear,
-        astro.THAILAND_LAT,
+        state.observerLatDeg,
         state.observerLonDeg,
         state.tzOffsetHours
       );
@@ -546,7 +548,7 @@
       const asset = ASSETS[state.hemisphere];
       const solar = astro.getSolarEvents(
         dayOfYear,
-        astro.THAILAND_LAT,
+        state.observerLatDeg,
         state.observerLonDeg,
         state.tzOffsetHours
       );
@@ -639,6 +641,7 @@
       if (state.activeTabId === 'tabQuiz') {
         updateQuizContextNote();
       }
+      renderSkyPreviewIfOpen(dayOfYear, lst);
     }
 
     function syncTargetAngle(animateDisc) {
@@ -663,6 +666,7 @@
         return;
       }
       state.hemisphere = nextHemisphere;
+      skyPreviewPanAzDeg = 0;
       const asset = ASSETS[nextHemisphere];
 
       els.root.dataset.hemisphere = nextHemisphere;
@@ -716,6 +720,7 @@
       const iconD = state.isPlaying ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M8 5v14l11-7z';
       if (els.playPauseBtn) {
         els.playPauseBtn.setAttribute('aria-pressed', String(state.isPlaying));
+        els.playPauseBtn.setAttribute('data-tooltip', state.isPlaying ? 'หยุดแอนิเมชันเวลา' : 'เล่นแอนิเมชันเวลา');
       }
       if (els.playPauseLabel) {
         els.playPauseLabel.textContent = state.isPlaying ? 'หยุดชั่วคราว' : 'เล่นแอนิเมชัน';
@@ -725,6 +730,7 @@
       }
       if (els.stagePlayPauseBtn) {
         els.stagePlayPauseBtn.setAttribute('aria-pressed', String(state.isPlaying));
+        els.stagePlayPauseBtn.setAttribute('data-tooltip', state.isPlaying ? 'หยุดแอนิเมชันเวลา' : 'เล่นแอนิเมชันเวลา');
       }
       if (els.stagePlayIconPath) {
         els.stagePlayIconPath.setAttribute('d', iconD);
@@ -1340,7 +1346,7 @@
         stopLiveMode();
         const solar = astro.getSolarEvents(
           getCurrentDayOfYear(),
-          astro.THAILAND_LAT,
+          state.observerLatDeg,
           state.observerLonDeg,
           state.tzOffsetHours
         );
@@ -1364,7 +1370,7 @@
         stopLiveMode();
         const solar = astro.getSolarEvents(
           getCurrentDayOfYear(),
-          astro.THAILAND_LAT,
+          state.observerLatDeg,
           state.observerLonDeg,
           state.tzOffsetHours
         );
@@ -1838,6 +1844,89 @@
         deferredInstallPrompt = null;
         updatePwaInstallGuide();
       });
+    }
+
+    // Live Sky Horizon Preview Card (On-Demand, Pan Azimuth ±60°)
+    const skyPreviewCard = document.getElementById('skyHorizonPreviewCard');
+    const skyPreviewCanvas = document.getElementById('skyHorizonPreviewCanvas');
+    const skyPreviewToggleBtn = document.getElementById('skyPreviewToggleBtn');
+    const skyPreviewCloseBtn = document.getElementById('skyPreviewCloseBtn');
+    const skyPreviewDirLabel = document.getElementById('skyPreviewDirLabel');
+    let skyPreviewOpen = false;
+    let skyPreviewPanAzDeg = 0;
+
+    function renderSkyPreviewIfOpen(dayOfYearArg, lstArg) {
+      if (!skyPreviewOpen || !skyPreviewCanvas || !skyPreviewMod) return;
+      const doy = dayOfYearArg !== undefined ? dayOfYearArg : getCurrentDayOfYear();
+      const lst = lstArg !== undefined ? lstArg : astro.getSiderealTimeForObserver({
+        year: state.year,
+        month: state.month,
+        day: state.day,
+        hourDecimal: state.hourDecimal,
+        observerLonDeg: state.observerLonDeg,
+        tzOffsetHours: state.tzOffsetHours,
+        useLongitudeCompensation: state.useLongitudeCompensation
+      });
+      const res = skyPreviewMod.renderLiveSkyHorizon(skyPreviewCanvas, {
+        hemisphere: state.hemisphere,
+        panAzDeg: skyPreviewPanAzDeg,
+        observerLatDeg: state.observerLatDeg,
+        observerLonDeg: state.observerLonDeg,
+        tzOffsetHours: state.tzOffsetHours,
+        year: state.year,
+        month: state.month,
+        day: state.day,
+        dayOfYear: doy,
+        hourDecimal: state.hourDecimal,
+        lstHours: lst,
+        useLongitudeCompensation: state.useLongitudeCompensation,
+        nightVision: state.nightVision
+      });
+      if (skyPreviewDirLabel && res && res.drawn) {
+        const dirText = res.viewDirThai || (state.hemisphere === 'south' ? 'ทิศใต้ (S)' : 'ทิศเหนือ (N)');
+        skyPreviewDirLabel.textContent = `${dirText} • ${res.lightingLabelTh}`;
+      }
+    }
+
+    function setSkyPreviewOpen(open) {
+      skyPreviewOpen = Boolean(open);
+      if (skyPreviewCard) skyPreviewCard.hidden = !skyPreviewOpen;
+      if (skyPreviewToggleBtn) skyPreviewToggleBtn.setAttribute('aria-pressed', String(skyPreviewOpen));
+      if (skyPreviewOpen) renderSkyPreviewIfOpen();
+    }
+
+    if (skyPreviewToggleBtn) {
+      skyPreviewToggleBtn.addEventListener('click', () => setSkyPreviewOpen(!skyPreviewOpen));
+    }
+    if (skyPreviewCloseBtn) {
+      skyPreviewCloseBtn.addEventListener('click', () => setSkyPreviewOpen(false));
+    }
+    if (skyPreviewCanvas) {
+      let previewDragging = false;
+      let previewStartX = 0;
+      let previewStartPan = 0;
+      skyPreviewCanvas.addEventListener('pointerdown', (e) => {
+        previewDragging = true;
+        previewStartX = e.clientX;
+        previewStartPan = skyPreviewPanAzDeg;
+        skyPreviewCanvas.setPointerCapture?.(e.pointerId);
+      });
+      skyPreviewCanvas.addEventListener('pointermove', (e) => {
+        if (!previewDragging) return;
+        const dx = e.clientX - previewStartX;
+        skyPreviewPanAzDeg = ((previewStartPan - dx * 0.45) + 180) % 360;
+        if (skyPreviewPanAzDeg < 0) skyPreviewPanAzDeg += 360;
+        skyPreviewPanAzDeg -= 180;
+        renderSkyPreviewIfOpen();
+      });
+      const endPrevDrag = (e) => {
+        if (!previewDragging) return;
+        previewDragging = false;
+        skyPreviewCanvas.releasePointerCapture?.(e.pointerId);
+      };
+      skyPreviewCanvas.addEventListener('pointerup', endPrevDrag);
+      skyPreviewCanvas.addEventListener('pointercancel', endPrevDrag);
+      window.addEventListener('resize', () => renderSkyPreviewIfOpen());
     }
 
     // Initial Sync (apply URL hemisphere if overridden)

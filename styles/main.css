@@ -594,9 +594,11 @@ button:disabled {
 
 :root:fullscreen .app-header,
 :root:fullscreen .control-panel,
+:root:fullscreen #controlPanel,
 body.is-pseudo-fullscreen .app-header,
-body.is-pseudo-fullscreen .control-panel {
-  display: none;
+body.is-pseudo-fullscreen .control-panel,
+body.is-pseudo-fullscreen #controlPanel {
+  display: none !important;
 }
 
 body.is-pseudo-fullscreen {
@@ -1571,9 +1573,55 @@ input[type="range"].time-slider:focus-visible {
   background: rgba(239, 68, 68, 0.22);
 }
 
+/* Light Mode WCAG AA Contrast Overrides (Quiz, Badges, Gold Accent) */
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) {
+  --accent-gold: #b45309;
+}
+
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .vis-badge.is-visible {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(5, 150, 105, 0.42);
+}
+
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .vis-badge.is-daylight {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(180, 83, 9, 0.38);
+}
+
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .quiz-card {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .quiz-choice-btn.is-correct {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: #059669;
+  color: #065f46;
+}
+
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .quiz-choice-btn.is-wrong {
+  background: rgba(225, 29, 72, 0.12);
+  border-color: #be123c;
+  color: #9f1239;
+}
+
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .quiz-feedback.is-correct {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(5, 150, 105, 0.48);
+  color: #065f46;
+}
+
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .quiz-feedback.is-wrong {
+  background: rgba(225, 29, 72, 0.10);
+  border-color: rgba(190, 18, 60, 0.42);
+  color: #9f1239;
+}
+
 .app-toast {
   position: fixed;
-  top: 4.1rem;
+  top: calc(var(--gg-header-height, 58px) + 52px);
   left: 50%;
   bottom: auto;
   transform: translate(-50%, -10px);

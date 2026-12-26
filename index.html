@@ -23,8 +23,8 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
     integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=20">
-  <link rel="stylesheet" href="./styles/main.css?v=20">
+  <link rel="stylesheet" href="./styles/tokens.css?v=22">
+  <link rel="stylesheet" href="./styles/main.css?v=22">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 
   <style>
@@ -125,6 +125,120 @@
     #planisphereStage.planisphere-stage {
       width: min(92cqi, calc(100dvh - var(--gg-header-height) - 152px), 840px) !important;
       height: min(92cqi, calc(100dvh - var(--gg-header-height) - 152px), 840px) !important;
+      border-radius: 50%;
+      box-shadow:
+        0 20px 54px rgba(2, 6, 23, 0.62),
+        0 0 0 1px rgba(148, 163, 184, 0.24),
+        inset 0 0 0 2px rgba(15, 23, 42, 0.55);
+    }
+
+    .sky-horizon-card {
+      position: absolute;
+      right: 14px;
+      bottom: 72px;
+      z-index: 26;
+      width: min(332px, calc(100% - 28px));
+      padding: 8px 10px 10px;
+      border-radius: 16px;
+      background: rgba(6, 12, 26, 0.90);
+      color: #f1f5f9;
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55);
+    }
+
+    html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sky-horizon-card {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border-color: rgba(2, 132, 199, 0.26);
+      box-shadow: 0 16px 38px rgba(15, 23, 42, 0.22);
+    }
+
+    .sky-horizon-card[hidden] {
+      display: none !important;
+    }
+
+    html[data-theme="night-vision"] .sky-horizon-card {
+      background: rgba(14, 2, 2, 0.92);
+      color: #fecaca;
+      border-color: rgba(220, 38, 38, 0.45);
+    }
+
+    .sky-horizon-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .sky-horizon-head > div {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .sky-horizon-sub {
+      font-size: 0.71rem;
+      color: #94a3b8;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sky-horizon-sub {
+      color: #475569;
+    }
+
+    #skyPreviewCloseBtn {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      min-height: 34px;
+      flex-shrink: 0;
+    }
+
+    #skyHorizonPreviewCanvas {
+      display: block;
+      width: 100%;
+      height: 186px;
+      border-radius: 10px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #skyHorizonPreviewCanvas:active {
+      cursor: grabbing;
+    }
+
+    @media (max-width: 640px) {
+      .sky-horizon-card {
+        left: 10px;
+        right: 10px;
+        bottom: 162px;
+        width: auto;
+      }
+
+      #skyHorizonPreviewCanvas {
+        height: 150px;
+      }
+    }
+
+    @media (max-height: 540px) and (min-width: 560px) {
+      .sky-horizon-card {
+        left: auto;
+        right: 10px;
+        bottom: 56px;
+        width: 248px;
+        padding: 6px 8px 8px;
+      }
+
+      #skyHorizonPreviewCanvas {
+        height: 112px;
+      }
     }
 
     /* ==========================================================================
@@ -1045,7 +1159,7 @@
         </svg>
       </button>
 
-      <button type="button" id="openGuideBtn" class="gg-icon-btn" title="วิธีใช้งานแผนที่ดาว" aria-label="วิธีใช้งานแผนที่ดาว" data-tooltip="วิธีใช้งานแผนที่ดาว"
+      <button type="button" id="openGuideBtn" class="gg-icon-btn" aria-label="วิธีใช้งานแผนที่ดาว" data-tooltip="วิธีใช้งานแผนที่ดาว"
         data-tooltip-pos="bottom">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           aria-hidden="true">
@@ -1178,6 +1292,17 @@
             </svg>
             <span>เส้นพิกัด</span>
           </button>
+
+          <button type="button" id="skyPreviewToggleBtn" class="btn btn-compact btn-grid-toggle" aria-pressed="false"
+            data-tooltip="เปิด/ปิดภาพท้องฟ้าเหนือขอบฟ้าเทียบแผ่นแผนที่ดาว">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 18h20"></path>
+              <path d="M4 18a8 8 0 0 1 16 0"></path>
+              <circle cx="12" cy="8" r="1.4" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span>ท้องฟ้าจริง</span>
+          </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -1212,6 +1337,18 @@
             data-tooltip="ออกจากโหมดเต็มจอ" data-tooltip-kbd="Esc">ออกจากเต็มจอ</button>
         </div>
       </div>
+
+      <!-- Synced Live Sky Horizon Preview Card (On-Demand, Full 360° Azimuth Pan) -->
+      <aside id="skyHorizonPreviewCard" class="sky-horizon-card gg-glass-card" hidden aria-label="พรีวิวท้องฟ้าเหนือขอบฟ้าจำลอง">
+        <div class="sky-horizon-head">
+          <div>
+            <span id="skyPreviewHeading">ท้องฟ้าจริงเหนือขอบฟ้า</span>
+            <span id="skyPreviewDirLabel" class="sky-horizon-sub">ทิศเหนือ (N)</span>
+          </div>
+          <button type="button" id="skyPreviewCloseBtn" class="gg-icon-btn" aria-label="ปิดพรีวิวท้องฟ้า">✕</button>
+        </div>
+        <canvas id="skyHorizonPreviewCanvas" aria-label="ภาพจำลองท้องฟ้าเหนือขอบฟ้าเทียบแผ่นแผนที่ดาว"></canvas>
+      </aside>
     </section>
 
     <!-- Floating Aurora Glass Sidebar -->
@@ -1627,13 +1764,14 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
     integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
     crossorigin="anonymous"></script>
-  <script defer src="./js/astronomy.js?v=20"></script>
-  <script defer src="./js/constellations.js?v=20"></script>
-  <script defer src="./js/quiz.js?v=20"></script>
-  <script defer src="./js/viewport.js?v=20"></script>
+  <script defer src="./js/astronomy.js?v=22"></script>
+  <script defer src="./js/constellations.js?v=22"></script>
+  <script defer src="./js/sky-preview.js?v=23"></script>
+  <script defer src="./js/quiz.js?v=22"></script>
+  <script defer src="./js/viewport.js?v=22"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/math-render.js?v=20"></script>
-  <script defer src="./js/app.js?v=20"></script>
+  <script defer src="./js/math-render.js?v=22"></script>
+  <script defer src="./js/app.js?v=22"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

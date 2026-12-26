@@ -175,9 +175,10 @@
     return Math.abs((((a - b) % 24) + 36) % 24 - 12);
   }
 
-  function getConstellationStatus(constellation, dayOfYear, hourDecimal, latDeg = 15.0) {
+  function getConstellationStatus(constellation, dayOfYear, hourDecimal, latDeg = 15.0, lonDeg = 100.5, tzHours = 7, useLongitudeCompensation = true) {
     const sunRa = astro.getSunRightAscension(dayOfYear);
-    const lst = astro.getLocalSiderealTime(dayOfYear, hourDecimal);
+    const lonOffsetHours = useLongitudeCompensation ? (lonDeg - tzHours * 15) / 15 : 0;
+    const lst = astro.normalizeHours24(astro.getLocalSiderealTime(dayOfYear, hourDecimal) + lonOffsetHours);
     const culminationHour = astro.normalizeHours24(constellation.raHours - sunRa + 12);
 
     const tanProd = -Math.tan(latDeg * DEG_TO_RAD) * Math.tan(constellation.decDeg * DEG_TO_RAD);

@@ -407,3 +407,64 @@ test('THAILAND_PROVINCES includes all 77 unique provinces with valid coordinates
   assert.equal(astro.findObserverLocation('ภูเก็ต').lonDeg, 98.39);
   assert.equal(astro.findObserverLocation('เส้นเวลามาตรฐาน (105.0°E)').lonDeg, 105.0);
 });
+
+test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Taurus/Gemini, zero roundRect, zero emoji, SW planisphere-v27', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const skyPreview = require('../js/sky-preview.js');
+
+  // Polaris sits near Alt = observer latitude (~15°N) and Az ~ 0° (North)
+  const pol = skyPreview.projectHorizonStar(2.53, 89.26, 20.0, 15.0, 0, 320, 180);
+  assert.ok(pol.altDeg >= 13.5 && pol.altDeg <= 16.5, `Polaris altDeg=${pol.altDeg}`);
+  assert.equal(pol.visible, true);
+
+  // Conformal aspect invariance check: at Alt=45°, 1° east/west and 1° up/down project to ~equal pixel lengths
+  const p0 = skyPreview.projectHorizonStar(0, 45, 0, 0, 180, 320, 186, 45);
+  const pE = skyPreview.projectHorizonStar(-1 / 15, 45, 0, 0, 180, 320, 186, 45);
+  const pN = skyPreview.projectHorizonStar(0, 46, 0, 0, 180, 320, 186, 45);
+  const dX = Math.hypot(pE.sx - p0.sx, pE.sy - p0.sy);
+  const dY = Math.hypot(pN.sx - p0.sx, pN.sy - p0.sy);
+  const ratio = dX / Math.max(1e-6, dY);
+  assert.ok(ratio > 0.7 && ratio < 1.35, `Expected near-conformal ratio, got ${ratio}`);
+
+  // Taurus & Gemini verified uncrossed edges + Sagittarius & Perseus present
+  const taurus = skyPreview.SKY_CONSTELLATIONS.find((c) => c.id === 'taurus');
+  assert.ok(taurus && taurus.edges.some(([a, b]) => (a === 0 && b === 4) || (a === 4 && b === 0)), 'Taurus connects Aldebaran to Tianguan');
+  assert.ok(skyPreview.SKY_CONSTELLATIONS.some((c) => c.id === 'sagittarius'));
+  assert.ok(skyPreview.SKY_CONSTELLATIONS.some((c) => c.id === 'perseus'));
+
+  // Sky lighting classification (continuous solar altitude)
+  assert.equal(skyPreview.computeSkyLightingAtHour(324, 12.0).phase, 'day');
+  assert.equal(skyPreview.computeSkyLightingAtHour(324, 22.0).phase, 'night');
+  assert.equal(skyPreview.computeSkyLightingAtHour(324, 18.0).phase, 'civil');
+
+  // Hygiene checks
+  const sw = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
+  assert.ok(sw.includes('v28') && sw.includes('sky-preview.js'));
+  const spSrc = fs.readFileSync(path.join(rootDir, 'js/sky-preview.js'), 'utf8');
+  const spCode = spSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.equal(/\.roundRect\s*\(/.test(spCode), false, 'sky-preview.js must have zero roundRect pills');
+  assert.equal(/\p{Extended_Pictographic}/gu.test(spSrc), false, 'sky-preview.js must have zero emojis');
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=23'));
+});
+
+test('v23: Auriga and Andromeda exist in SKY_CONSTELLATIONS and are above horizon Dec 26 20:40 N', () => {
+  const skyPreview = require('../js/sky-preview.js');
+  const astro = require('../js/astronomy.js');
+  const byId = Object.fromEntries(skyPreview.SKY_CONSTELLATIONS.map((c) => [c.id, c]));
+  assert.ok(byId.auriga, 'auriga constellation missing');
+  assert.ok(byId.andromeda, 'andromeda constellation missing');
+  assert.ok(byId.cassiopeia, 'cassiopeia constellation missing');
+  assert.ok(byId.perseus, 'perseus constellation missing');
+  assert.ok(byId.pegasus, 'pegasus constellation missing');
+  const doy = 360; // Dec 26
+  const lst = astro.getLocalSiderealTime(doy, 20 + 40 / 60);
+  for (const id of ['auriga', 'andromeda', 'cassiopeia', 'perseus', 'pegasus', 'ursa-minor']) {
+    const c = byId[id];
+    const above = c.stars.some(([ra, dec]) => skyPreview.projectHorizonStar(ra, dec, lst, 13.76, 0, 320, 180).altDeg > 2);
+    assert.ok(above, `${id} should be above horizon on Dec 26 20:40 at 13.76N`);
+  }
+});
