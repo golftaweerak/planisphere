@@ -18,8 +18,8 @@
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
     integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=39">
-  <link rel="stylesheet" href="./styles/main.css?v=39">
+  <link rel="stylesheet" href="./styles/tokens.css?v=40">
+  <link rel="stylesheet" href="./styles/main.css?v=40">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 
   <style>
@@ -889,7 +889,7 @@
     }
 
     html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-status-pill .status-hemisphere {
-      color: #0369a1 !important;
+      color: #0c4a6e !important;
     }
 
     html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .field-label,
@@ -923,7 +923,7 @@
     html[data-color-mode="light"]:not([data-theme="night-vision"]) .hemi-dock-btn[aria-pressed="true"],
     html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .mode-btn[aria-pressed="true"] {
       background: #ffffff !important;
-      color: #0369a1 !important;
+      color: #0c4a6e !important;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10) !important;
     }
 
@@ -959,11 +959,18 @@
       color: #0f172a !important;
     }
 
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .panel-tab,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .speed-pill,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .filter-pill,
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-tree-item {
+      transition: none !important;
+    }
+
     html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar .btn-grid-toggle[aria-pressed="true"],
     html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .speed-pill[aria-pressed="true"],
     html[data-color-mode="light"]:not([data-theme="night-vision"]) #controlPanel .filter-pill[aria-pressed="true"] {
       background: rgba(2, 132, 199, 0.14) !important;
-      color: #0369a1 !important;
+      color: #0c4a6e !important;
       border-color: rgba(2, 132, 199, 0.45) !important;
     }
 
@@ -1784,7 +1791,7 @@
 
               <details class="pl-advanced-details" data-adv-group="lon">
                 <summary>
-                  <span>+ ปัจจัยเพิ่มเติม (1)</span>
+                  <span>+ ปัจจัยเพิ่มเติม (3)</span>
                   <span class="pl-adv-badge" hidden>ปรับแล้ว 0</span>
                 </summary>
                 <div class="lon-comp-section">
@@ -1901,6 +1908,9 @@
                 <div class="calibration-formula" data-latex-display="true"
                   data-latex="\begin{aligned} \mathrm{LST} &= \mathrm{GMST}(\mathrm{UTC}) + \lambda / 15^\circ \\ \Delta\theta &\approx 15^\circ/\text{ชม.} \quad (360^\circ / 24^{\mathrm{h}}) \end{aligned}">
                   LST = GMST(UTC) + λ / 15° • Δθ ≈ 15°/ชม. (360° / 24h)</div>
+                <p class="panel-subnote" style="margin-top:8px;line-height:1.6;">
+                  <strong>หมายเหตุการปรับเทียบ:</strong> (1) หน้ากากขอบฟ้าสร้างตามมาตรฐานละติจูดกลางประเทศไทย 15°N พื้นที่เหนือสุด/ใต้สุดอาจคลาดเคลื่อนใกล้ขอบฟ้าราว 4°–8° และ (2) ความต่าง 10–25 นาทีระหว่างเวลาอาทิตย์ขึ้น–ตกจากการ์ดคำนวณละเอียดกับสเกลวงล้อเกิดจากสมการเวลา (EoT), ลองจิจูดจริงของพื้นที่ และการหักเหของชั้นบรรยากาศ
+                </p>
               </div>
             </details>
           </div>
@@ -2126,15 +2136,15 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
     integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
     crossorigin="anonymous"></script>
-  <script defer src="./js/astronomy.js?v=39"></script>
-  <script defer src="./js/constellations.js?v=39"></script>
-  <script defer src="./js/sky-preview.js?v=39"></script>
-  <script defer src="./js/quiz.js?v=39"></script>
-  <script defer src="./js/glossary.js?v=39"></script>
-  <script defer src="./js/viewport.js?v=39"></script>
+  <script defer src="./js/astronomy.js?v=40"></script>
+  <script defer src="./js/constellations.js?v=40"></script>
+  <script defer src="./js/sky-preview.js?v=40"></script>
+  <script defer src="./js/quiz.js?v=40"></script>
+  <script defer src="./js/glossary.js?v=40"></script>
+  <script defer src="./js/viewport.js?v=40"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/math-render.js?v=39"></script>
-  <script defer src="./js/app.js?v=39"></script>
+  <script defer src="./js/math-render.js?v=40"></script>
+  <script defer src="./js/app.js?v=40"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

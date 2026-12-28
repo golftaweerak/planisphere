@@ -408,7 +408,7 @@ test('THAILAND_PROVINCES includes all 77 unique provinces with valid coordinates
   assert.equal(astro.findObserverLocation('เส้นเวลามาตรฐาน (105.0°E)').lonDeg, 105.0);
 });
 
-test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Taurus/Gemini, zero roundRect, zero emoji, SW planisphere-v39', async () => {
+test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Taurus/Gemini, zero roundRect, zero emoji, SW planisphere-v40', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -442,13 +442,13 @@ test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Tau
 
   // Hygiene checks
   const sw = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('v39') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
+  assert.ok(sw.includes('v40') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
   const spSrc = fs.readFileSync(path.join(rootDir, 'js/sky-preview.js'), 'utf8');
   const spCode = spSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.equal(/\.roundRect\s*\(/.test(spCode), false, 'sky-preview.js must have zero roundRect pills');
   assert.equal(/\p{Extended_Pictographic}/gu.test(spSrc), false, 'sky-preview.js must have zero emojis');
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=39'));
+  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=40'));
 });
 
 test('v23: Auriga and Andromeda exist in SKY_CONSTELLATIONS and are above horizon Dec 26 20:40 N', () => {
