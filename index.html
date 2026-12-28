@@ -13,18 +13,13 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
-  <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"
-    rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
     integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=22">
-  <link rel="stylesheet" href="./styles/main.css?v=22">
+  <link rel="stylesheet" href="./styles/tokens.css?v=39">
+  <link rel="stylesheet" href="./styles/main.css?v=39">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 
   <style>
@@ -1080,6 +1075,333 @@
     html[data-theme="night-vision"] .stage-toolbar .zoom-readout {
       color: #fca5a5 !important;
     }
+
+    /* ==========================================================================
+       Golden UX Rollout (v38): Progressive Disclosure, Glossary Popover,
+       Quiz Solve Lock & Mobile 3-Zone Half-Screen Bottom Sheet
+       ========================================================================== */
+    .pl-show-all-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0.36rem 0.65rem;
+      margin-bottom: 0.55rem;
+      border-radius: 0.7rem;
+      background: rgba(148, 163, 184, 0.10);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-size: 0.80rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pl-show-all-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #0284c7;
+    }
+    .pl-glossary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 0.6rem;
+    }
+    .pl-term-chip {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 2px;
+      border: 0;
+      border-bottom: 1.5px dashed #38bdf8;
+      background: transparent;
+      color: #7dd3fc;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    html[data-color-mode="light"]:not(.dark) .pl-term-chip {
+      border-bottom-color: #0284c7;
+      color: #0284c7;
+    }
+    .pl-term-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      min-height: 22px;
+      padding: 0;
+      margin-left: 4px;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(148, 163, 184, 0.12);
+      color: inherit;
+      font-size: 0.70rem;
+      font-weight: 700;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .pl-term-btn:hover,
+    .pl-term-btn[aria-expanded="true"] {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+    .pl-advanced-details {
+      margin-top: 0.55rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.28);
+      padding-top: 0.45rem;
+    }
+    .pl-advanced-details > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      min-height: 32px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #7dd3fc;
+      user-select: none;
+    }
+    html[data-color-mode="light"]:not(.dark) .pl-advanced-details > summary {
+      color: #0284c7;
+    }
+    .pl-advanced-details > summary::-webkit-details-marker {
+      display: none;
+    }
+    .pl-adv-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 1px 7px;
+      border-radius: 9999px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 0.68rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .pl-adv-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #38bdf8;
+    }
+    .pl-adv-badge[hidden],
+    .pl-term-popover[hidden],
+    .pl-solve-explain[hidden],
+    .pl-mobile-quick-bar[hidden] {
+      display: none !important;
+    }
+    .pl-term-popover {
+      position: fixed;
+      z-index: 95;
+      width: min(286px, calc(100vw - 24px));
+      padding: 0.65rem 0.78rem;
+      border-radius: 0.85rem;
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid rgba(2, 132, 199, 0.48);
+      box-shadow: 0 14px 34px -10px rgba(15, 23, 42, 0.32);
+      color: #0f172a;
+      font-family: 'Sarabun', 'Kanit', sans-serif;
+      font-size: 0.77rem;
+      line-height: 1.68;
+    }
+    html.dark .pl-term-popover,
+    html[data-color-mode="dark"] .pl-term-popover {
+      background: rgba(9, 17, 30, 0.98);
+      border-color: rgba(56, 189, 248, 0.48);
+      color: #f1f5f9;
+      box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.65);
+    }
+    .pl-term-popover strong {
+      display: block;
+      margin-bottom: 0.28rem;
+      color: #0284c7;
+      font-family: 'Kanit', 'Sarabun', sans-serif;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    html.dark .pl-term-popover strong,
+    html[data-color-mode="dark"] .pl-term-popover strong {
+      color: #7dd3fc;
+    }
+    .pl-term-popover p {
+      margin: 0;
+      line-height: 1.68;
+    }
+    .pl-solve-explain {
+      margin: 0.45rem 0 0;
+      padding: 0.42rem 0.58rem;
+      border-radius: 0.55rem;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 0.74rem;
+      line-height: 1.55;
+    }
+    #quizSolveBtn:disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+    }
+    .pl-mobile-quick-bar {
+      display: none;
+    }
+    @media (max-width: 1023px) and (min-height: 541px) {
+      .pl-mobile-quick-bar {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 102px;
+        z-index: 26;
+        padding: 6px 10px;
+        border-radius: 14px;
+        background: rgba(6, 12, 26, 0.90);
+        border: 1px solid rgba(125, 211, 252, 0.28);
+        color: #f1f5f9;
+        font-size: 0.74rem;
+      }
+      html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .pl-mobile-quick-bar {
+        background: rgba(255, 255, 255, 0.94);
+        border-color: rgba(2, 132, 199, 0.26);
+        color: #0f172a;
+      }
+      .pl-mobile-quick-bar input[type="range"] {
+        flex: 1 1 auto;
+        min-width: 72px;
+        accent-color: #38bdf8;
+        height: 28px;
+      }
+      .pl-quick-val {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: #7dd3fc;
+        white-space: nowrap;
+        min-width: 48px;
+        text-align: right;
+      }
+      html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .pl-quick-val {
+        color: #0284c7;
+      }
+      .pl-quick-toggle-btn {
+        appearance: none;
+        min-height: 32px;
+        padding: 0 10px;
+        border-radius: 9999px;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        background: rgba(56, 189, 248, 0.16);
+        color: #7dd3fc;
+        font-family: 'Sarabun', 'Kanit', sans-serif;
+        font-size: 0.74rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .pl-quick-toggle-btn {
+        color: #0284c7;
+        background: rgba(2, 132, 199, 0.12);
+      }
+      #planisphereViewport.planisphere-viewport {
+        padding: 48px 0 156px !important;
+      }
+      #planisphereStage.planisphere-stage {
+        width: min(88cqi, calc(100dvh - var(--gg-header-height) - 210px), 520px) !important;
+        height: min(88cqi, calc(100dvh - var(--gg-header-height) - 210px), 520px) !important;
+      }
+      #controlPanel.gg-aurora-sidebar {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: 48dvh !important;
+        z-index: 75 !important;
+        transform: translateY(110%) !important;
+        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      #controlPanel.gg-aurora-sidebar.is-open {
+        transform: translateY(var(--sheet-drag-y, 0px)) !important;
+      }
+      #controlPanel.gg-aurora-sidebar.is-dragging-sheet {
+        transition: none !important;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-sidebar-header {
+        touch-action: none;
+        cursor: grab;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-collapse-tab {
+        display: none !important;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-aurora-surface {
+        border-radius: 1.25rem 1.25rem 0 0 !important;
+        max-height: 48dvh !important;
+        height: auto !important;
+        display: block !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        overscroll-behavior: contain;
+        border-bottom: 0 !important;
+        background: #f8fafc !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      }
+      html.dark #controlPanel.gg-aurora-sidebar .gg-aurora-surface,
+      html[data-color-mode="dark"] #controlPanel.gg-aurora-sidebar .gg-aurora-surface {
+        background: #0a1220 !important;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-sidebar-header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: inherit;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-aurora-surface::before {
+        content: '';
+        display: block;
+        width: 42px;
+        height: 4px;
+        margin: 8px auto 3px;
+        border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.58);
+        flex-shrink: 0;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-sidebar-body {
+        display: block !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding-bottom: 12px;
+      }
+      #controlPanel.gg-aurora-sidebar #ggLabSwitcherSlot {
+        flex-shrink: 0 !important;
+        position: static !important;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-sidebar-body > * {
+        flex-shrink: 0 !important;
+      }
+      #controlPanel.gg-aurora-sidebar #panelControl {
+        display: block !important;
+        height: auto !important;
+      }
+      #ggSidebarBackdrop.is-visible {
+        background: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        pointer-events: none !important;
+      }
+    }
   </style>
 
 
@@ -1145,7 +1467,7 @@
         </svg>
       </button>
 
-      <button type="button" id="fullscreenBtn" class="gg-icon-btn gg-hide-mobile" aria-pressed="false"
+      <button type="button" id="ggFullscreenBtn" data-no-key-f="true" class="gg-icon-btn gg-hide-mobile" aria-pressed="false"
         aria-label="โหมดเต็มจอ" data-tooltip="เปิด/ปิดโหมดเต็มจอ" data-tooltip-kbd="F" data-tooltip-pos="bottom">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           aria-hidden="true">
@@ -1153,6 +1475,7 @@
           </path>
         </svg>
       </button>
+      <button type="button" id="fullscreenBtn" hidden aria-hidden="true" tabindex="-1"></button>
 
       <button type="button" id="shareLinkBtn" class="gg-icon-btn" aria-label="แชร์ลิงก์วัน-เวลา"
         data-tooltip="คัดลอกลิงก์วันและเวลาปัจจุบัน" data-tooltip-pos="bottom">
@@ -1231,6 +1554,14 @@
         </div>
       </div>
 
+      <!-- Mobile Quick Dock (Zone 2, < 1024px) -->
+      <div id="plMobileQuickBar" class="pl-mobile-quick-bar" role="region" aria-label="แถบปรับเวลาด่วน">
+        <span>เวลา</span>
+        <input type="range" id="plQuickTimeSlider" min="0" max="1439" step="5" value="720" aria-label="เลื่อนเวลาด่วน">
+        <span id="plQuickTimeVal" class="pl-quick-val">--:--</span>
+        <button type="button" id="plQuickToggleBtn" class="pl-quick-toggle-btn" aria-expanded="false" aria-controls="controlPanel">ปรับค่าทั้งหมด</button>
+      </div>
+
       <!-- Floating Bottom Dock Toolbar (รวมปุ่มสลับ ซีกเหนือ N / ซีกใต้ S ไว้หน้าสุด!) -->
       <div class="stage-toolbar" role="toolbar" aria-label="เครื่องมือควบคุมมุมมองแผนที่ดาว">
         <div class="toolbar-cluster toolbar-cluster-switches">
@@ -1290,7 +1621,7 @@
 
         <div class="toolbar-cluster toolbar-cluster-grid">
           <button type="button" id="gridToggleBtn" class="btn btn-compact btn-grid-toggle" aria-pressed="true"
-            data-tooltip="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมริเดียน">
+            data-tooltip="เปิด/ปิดเส้นพิกัดมุมเงยและเส้นเมอริเดียน">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               aria-hidden="true">
               <circle cx="12" cy="12" r="9"></circle>
@@ -1396,6 +1727,18 @@
             <!-- เก็บ element คำแนะนำซ่อนไว้เพื่อไม่ให้ js/app.js อ้างอิง null -->
             <p id="hemisphereTip" hidden></p>
 
+            <label class="pl-show-all-row" for="chkShowAllParams">
+              <span>เปิดทุกตัวแปร</span>
+              <input type="checkbox" id="chkShowAllParams">
+            </label>
+            <div class="pl-glossary-row" role="group" aria-label="คลังคำศัพท์ดาราศาสตร์">
+              <button type="button" class="pl-term-chip" data-term="Zenith" aria-expanded="false">Zenith</button>
+              <button type="button" class="pl-term-chip" data-term="Meridian" aria-expanded="false">Meridian</button>
+              <button type="button" class="pl-term-chip" data-term="Ecliptic" aria-expanded="false">Ecliptic</button>
+              <button type="button" class="pl-term-chip" data-term="AltAz" aria-expanded="false">Alt/Az</button>
+              <button type="button" class="pl-term-chip" data-term="SiderealTime" aria-expanded="false">LST</button>
+            </div>
+
             <section class="panel-card">
               <h2 class="panel-heading">
                 <span>วันและเวลา</span>
@@ -1439,26 +1782,32 @@
                 </div>
               </div>
 
-              <div class="lon-comp-section">
-                <div class="lon-comp-grid">
-                  <input type="search" id="observerLocationInput" class="text-input lon-search-input"
-                    list="thaiProvincesList" placeholder="ค้นหาจังหวัด (77 จังหวัด)..."
-                    value="กรุงเทพมหานคร" autocomplete="off" aria-label="ค้นหาและเลือกจังหวัดในประเทศไทย">
-                  <datalist id="thaiProvincesList"></datalist>
-                  <div class="lon-input-wrap">
-                    <input type="number" id="observerLonInput" class="text-input" min="-180" max="180" step="0.1"
-                      value="100.5" aria-label="ลองจิจูดผู้สังเกต (องศา)">
-                    <span class="lon-unit" aria-hidden="true">°</span>
+              <details class="pl-advanced-details" data-adv-group="lon">
+                <summary>
+                  <span>+ ปัจจัยเพิ่มเติม (1)</span>
+                  <span class="pl-adv-badge" hidden>ปรับแล้ว 0</span>
+                </summary>
+                <div class="lon-comp-section">
+                  <div class="lon-comp-grid">
+                    <input type="search" id="observerLocationInput" class="text-input lon-search-input"
+                      list="thaiProvincesList" placeholder="ค้นหาจังหวัด (77 จังหวัด)..."
+                      value="กรุงเทพมหานคร" autocomplete="off" aria-label="ค้นหาและเลือกจังหวัดในประเทศไทย">
+                    <datalist id="thaiProvincesList"></datalist>
+                    <div class="lon-input-wrap">
+                      <input type="number" id="observerLonInput" class="text-input" min="-180" max="180" step="0.1"
+                        value="100.5" aria-label="ลองจิจูดผู้สังเกต (องศา)">
+                      <span class="lon-unit" aria-hidden="true">°</span>
+                    </div>
+                  </div>
+                  <label class="lon-comp-toggle" for="longitudeCompToggle">
+                    <input type="checkbox" id="longitudeCompToggle" checked>
+                    <span>ชดเชยลองจิจูดผู้สังเกต</span>
+                  </label>
+                  <div id="longitudeCompReadout" class="lon-comp-readout" aria-live="polite">
+                    หมุนตรงเวลานาฬิกา --:-- น.
                   </div>
                 </div>
-                <label class="lon-comp-toggle" for="longitudeCompToggle">
-                  <input type="checkbox" id="longitudeCompToggle" checked>
-                  <span>ชดเชยลองจิจูดผู้สังเกต</span>
-                </label>
-                <div id="longitudeCompReadout" class="lon-comp-readout" aria-live="polite">
-                  หมุนตรงเวลานาฬิกา --:-- น.
-                </div>
-              </div>
+              </details>
             </section>
 
             <details class="panel-accordion" open>
@@ -1600,6 +1949,7 @@
                 </details>
                 <div id="quizChoices" class="quiz-choices"></div>
                 <div id="quizFeedback" class="quiz-feedback" role="status" aria-live="polite" hidden></div>
+                <div id="quizSolveExplain" class="pl-solve-explain" hidden></div>
                 <div class="quiz-actions" role="group" aria-label="ควบคุมแบบฝึกหัด">
                   <button type="button" id="quizPrevBtn" class="btn btn-icon" aria-label="ข้อก่อนหน้า"
                     data-tooltip="ข้อก่อนหน้า">
@@ -1630,6 +1980,7 @@
                       <path d="m9 18 6-6-6-6"></path>
                     </svg>
                   </button>
+                  <button type="button" id="quizSolveBtn" class="btn btn-compact" disabled>เฉลยตั้งค่า</button>
                 </div>
               </div>
             </section>
@@ -1717,7 +2068,7 @@
         <p>
           เลือกปุ่ม <strong>ซีกเหนือ (N)</strong> หรือ <strong>ซีกใต้ (S)</strong> ที่แถบควบคุมด้านล่าง
           หากดูกลุ่มดาวทางซีกฟ้าเหนือ ให้หันหน้าไปทางทิศเหนือแล้วจินตนาการยกแผนที่ดาวขึ้นทาบกับท้องฟ้าจริง
-          และหากดูซีกฟ้าใต้ ให้หันหน้าไปทางทิศใต้ (หมายเหตุ: ทิศตะวันออก E อยู่ซ้าย และทิศตะวันตก W อยู่ขวา เมื่อชูแผ่นขึ้นมองเหนือศีรษะจึงจะตรงกับทิศจริงบนท้องฟ้า)
+          เมื่อหันหน้าไปทางทิศเหนือแล้วชูแผ่นซีกฟ้าเหนือขึ้นเหนือศีรษะ ทิศตะวันตก (W) จะอยู่ซ้าย และทิศตะวันออก (E) จะอยู่ขวา (ส่วนซีกฟ้าใต้เมื่อหันหน้าไปทางทิศใต้แล้วชูขึ้นเหนือศีรษะ ทิศตะวันออก E อยู่ซ้าย และทิศตะวันตก W อยู่ขวา)
         </p>
       </article>
 
@@ -1730,9 +2081,9 @@
       </article>
 
       <article class="guide-step">
-        <h3>3. อ่านเวลาดวงอาทิตย์ขึ้น-ตก จากเส้นสุริยะวิถี</h3>
+        <h3>3. อ่านเวลาดวงอาทิตย์ขึ้น-ตก จากเส้นสุริยวิถี</h3>
         <p>
-          สังเกตเส้นสุริยะวิถี (วงรีประที่มีขีดวันที่กำกับบนแผ่นดาว)
+          สังเกตเส้นสุริยวิถี (วงรีประที่มีขีดวันที่กำกับบนแผ่นดาว)
           แล้วหมุนให้วันที่ที่ต้องการตัดกับเส้นขอบฟ้า<strong>ทิศตะวันออก</strong> (เวลาดวงอาทิตย์ขึ้น)
           หรือ<strong>ทิศตะวันตก</strong> (เวลาดวงอาทิตย์ตก) จากนั้นอ่านเวลาที่ตรงกับขีดวันที่นั้นบนสเกลขอบหน้ากาก
         </p>
@@ -1742,7 +2093,7 @@
         <h3>4. เคล็ดลับดูดาวกลางคืนจริง</h3>
         <p>
           ใช้ปุ่ม<strong>ซูม (+/-)</strong> หรือถ่างสองนิ้วเพื่อขยายอ่านชื่อกลุ่มดาวภาษาไทย ดาวฤกษ์ และวัตถุท้องฟ้า
-          กดเปิด/ปิดปุ่ม<strong>เส้นพิกัด</strong>เพื่ออ่านเส้นเมริเดียนและวงมุมเงย (15°–75°)
+          กดเปิด/ปิดปุ่ม<strong>เส้นพิกัด</strong>เพื่ออ่านเส้นเมอริเดียนและวงมุมเงย (15°–75°)
           และเปิด<strong>โหมดไฟฉายสีแดง</strong>เพื่อลดแสงสีฟ้า ถนอมการปรับสภาพสายตาในที่มืด
         </p>
       </article>
@@ -1767,17 +2118,23 @@
     <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
   </div>
 
+  <div id="plTermPopover" class="pl-term-popover" role="tooltip" hidden>
+    <strong id="plTermPopoverTitle"></strong>
+    <p id="plTermPopoverBody"></p>
+  </div>
+
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
     integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
     crossorigin="anonymous"></script>
-  <script defer src="./js/astronomy.js?v=22"></script>
-  <script defer src="./js/constellations.js?v=22"></script>
-  <script defer src="./js/sky-preview.js?v=23"></script>
-  <script defer src="./js/quiz.js?v=22"></script>
-  <script defer src="./js/viewport.js?v=22"></script>
+  <script defer src="./js/astronomy.js?v=39"></script>
+  <script defer src="./js/constellations.js?v=39"></script>
+  <script defer src="./js/sky-preview.js?v=39"></script>
+  <script defer src="./js/quiz.js?v=39"></script>
+  <script defer src="./js/glossary.js?v=39"></script>
+  <script defer src="./js/viewport.js?v=39"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/math-render.js?v=22"></script>
-  <script defer src="./js/app.js?v=22"></script>
+  <script defer src="./js/math-render.js?v=39"></script>
+  <script defer src="./js/app.js?v=39"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
@@ -1825,6 +2182,191 @@
     if (tabQuiz) observer.observe(tabQuiz, { attributes: true });
     if (quizPrompt) observer.observe(quizPrompt, { childList: true, characterData: true, subtree: true });
     if (document.body) observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+    // Golden UX v38: Progressive Disclosure, Mobile Bottom Sheet + Swipe-down,
+    // Quiz Solve Lock & Offline Astronomy Glossary Popover
+    const SHOW_ALL_KEY = 'pl_show_all_params_v1';
+    const chkShowAll = document.getElementById('chkShowAllParams');
+    const advDetails = [...document.querySelectorAll('.pl-advanced-details')];
+    const applyShowAll = (on) => {
+      if (chkShowAll) chkShowAll.checked = on;
+      if (on) advDetails.forEach((d) => { d.open = true; });
+    };
+    let showAllOn = false;
+    try { showAllOn = localStorage.getItem(SHOW_ALL_KEY) === '1'; } catch { /* ignore */ }
+    applyShowAll(showAllOn);
+    chkShowAll?.addEventListener('change', () => {
+      showAllOn = Boolean(chkShowAll.checked);
+      try { localStorage.setItem(SHOW_ALL_KEY, showAllOn ? '1' : '0'); } catch { /* ignore */ }
+      if (!showAllOn) advDetails.forEach((d) => { d.open = false; });
+      applyShowAll(showAllOn);
+    });
+    const lonInput = document.getElementById('observerLonInput');
+    const lonChk = document.getElementById('longitudeCompToggle');
+    const syncAdvBadge = () => {
+      let count = 0;
+      if (lonInput && Math.abs(Number(lonInput.value) - 100.5) > 0.05) count += 1;
+      if (lonChk && !lonChk.checked) count += 1;
+      const badge = document.querySelector('.pl-advanced-details[data-adv-group="lon"] .pl-adv-badge');
+      if (badge) {
+        badge.hidden = count === 0;
+        badge.textContent = `ปรับแล้ว ${count}`;
+      }
+    };
+    lonInput?.addEventListener('input', syncAdvBadge);
+    lonChk?.addEventListener('change', syncAdvBadge);
+    syncAdvBadge();
+
+    // Mobile Quick Dock bidirectional sync + Bottom Sheet toggle + Swipe-down-to-close
+    const mainTimeSlider = document.getElementById('timeSlider');
+    const quickTimeSlider = document.getElementById('plQuickTimeSlider');
+    const quickTimeVal = document.getElementById('plQuickTimeVal');
+    const quickToggleBtn = document.getElementById('plQuickToggleBtn');
+    const sidebarEl = document.getElementById('controlPanel');
+    const isSheetMode = () => window.innerWidth < 1024 && window.innerHeight > 540;
+    const fmtMins = (m) => {
+      const mm = Math.max(0, Math.min(1439, Math.round(Number(m) || 0)));
+      return `${String(Math.floor(mm / 60)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+    };
+    const syncQuickTime = () => {
+      if (!mainTimeSlider || !quickTimeSlider) return;
+      quickTimeSlider.value = mainTimeSlider.value;
+      if (quickTimeVal) quickTimeVal.textContent = fmtMins(mainTimeSlider.value);
+    };
+    quickTimeSlider?.addEventListener('input', () => {
+      if (!mainTimeSlider) return;
+      mainTimeSlider.value = quickTimeSlider.value;
+      mainTimeSlider.dispatchEvent(new Event('input', { bubbles: true }));
+      if (quickTimeVal) quickTimeVal.textContent = fmtMins(quickTimeSlider.value);
+    });
+    mainTimeSlider?.addEventListener('input', syncQuickTime);
+    setInterval(syncQuickTime, 500);
+    syncQuickTime();
+
+    const syncSheetBtn = () => {
+      quickToggleBtn?.setAttribute('aria-expanded', String(Boolean(sidebarEl?.classList.contains('is-open'))));
+    };
+    quickToggleBtn?.addEventListener('click', () => {
+      sidebarCtrl?.setOpen(!sidebarCtrl.isOpen());
+      syncSheetBtn();
+    });
+    if (sidebarEl) {
+      new MutationObserver(syncSheetBtn).observe(sidebarEl, { attributes: true, attributeFilter: ['class'] });
+      const handleEl = sidebarEl.querySelector('.gg-sidebar-header');
+      let startY = 0;
+      let dragY = 0;
+      let dragging = false;
+      handleEl?.addEventListener('pointerdown', (e) => {
+        if (!isSheetMode() || !sidebarEl.classList.contains('is-open') || e.target.closest('button')) return;
+        dragging = true;
+        startY = e.clientY;
+        dragY = 0;
+        sidebarEl.classList.add('is-dragging-sheet');
+        handleEl.setPointerCapture?.(e.pointerId);
+      });
+      handleEl?.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dragY = Math.max(0, e.clientY - startY);
+        sidebarEl.style.setProperty('--sheet-drag-y', `${dragY}px`);
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        sidebarEl.classList.remove('is-dragging-sheet');
+        sidebarEl.style.removeProperty('--sheet-drag-y');
+        if (dragY > 64) sidebarCtrl?.setOpen(false);
+        dragY = 0;
+      };
+      handleEl?.addEventListener('pointerup', endDrag);
+      handleEl?.addEventListener('pointercancel', endDrag);
+    }
+
+    // Quiz Solve Lock & Explanation
+    const quizSolveBtn = document.getElementById('quizSolveBtn');
+    const quizSolveExplain = document.getElementById('quizSolveExplain');
+    const quizHintDetails = document.getElementById('quizHintDetails');
+    const glossaryApi = window.PlanisphereGlossary;
+    let qAttempts = 0;
+    let qHintViewed = false;
+    const syncSolveLock = () => {
+      if (!quizSolveBtn) return;
+      const unlocked = glossaryApi?.canUnlockMissionSolve({ attempts: qAttempts, hintViewed: qHintViewed });
+      quizSolveBtn.disabled = !unlocked;
+      quizSolveBtn.title = unlocked ? 'ดูคำอธิบายและเฉลย' : 'ลองหมุน/ตอบคำถามอย่างน้อย 1 ครั้ง หรือเปิดดูคำใบ้ก่อน';
+    };
+    const resetSolveLock = () => {
+      qAttempts = 0;
+      qHintViewed = false;
+      if (quizSolveExplain) quizSolveExplain.hidden = true;
+      syncSolveLock();
+    };
+    quizHintDetails?.addEventListener('toggle', () => {
+      if (quizHintDetails.open) { qHintViewed = true; syncSolveLock(); }
+    });
+    document.getElementById('planisphereViewport')?.addEventListener('pointerup', () => { qAttempts += 1; syncSolveLock(); });
+    document.getElementById('quizChoices')?.addEventListener('click', () => { qAttempts += 1; syncSolveLock(); });
+    document.getElementById('quizPrevBtn')?.addEventListener('click', resetSolveLock);
+    document.getElementById('quizNextBtn')?.addEventListener('click', resetSolveLock);
+    document.getElementById('quizResetBtn')?.addEventListener('click', resetSolveLock);
+    quizSolveBtn?.addEventListener('click', () => {
+      if (!glossaryApi?.canUnlockMissionSolve({ attempts: qAttempts, hintViewed: qHintViewed })) return;
+      const titleText = document.getElementById('quizTitle')?.textContent || '';
+      const qs = window.PlanisphereQuiz?.buildQuestions?.() || [];
+      const q = qs.find((item) => item.title === titleText) || qs[0];
+      if (q && quizSolveExplain) {
+        quizSolveExplain.textContent = q.explanation || '';
+        quizSolveExplain.hidden = false;
+      }
+      if (q?.type === 'rotate' && q.target) {
+        document.getElementById(q.target.hemisphere === 'south' ? 'hemiSouthBtn' : 'hemiNorthBtn')?.click();
+        const mins = Math.round(q.target.hourDecimal * 60) % 1440;
+        if (mainTimeSlider) {
+          mainTimeSlider.value = String(mins);
+          mainTimeSlider.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+    });
+    syncSolveLock();
+
+    // Offline Glossary Popover
+    const termPop = document.getElementById('plTermPopover');
+    const termTitle = document.getElementById('plTermPopoverTitle');
+    const termBody = document.getElementById('plTermPopoverBody');
+    let pinnedBtn = null;
+    const hidePop = () => {
+      if (termPop) termPop.hidden = true;
+      document.querySelectorAll('[data-term]').forEach((el) => el.setAttribute('aria-expanded', 'false'));
+      pinnedBtn = null;
+    };
+    const showPop = (btn, pin = false) => {
+      const entry = glossaryApi?.GLOSSARY_TERMS?.[btn?.getAttribute('data-term')];
+      if (!entry || !termPop || !termTitle || !termBody) return;
+      termTitle.textContent = entry.titleTh;
+      termBody.textContent = entry.bodyTh;
+      termPop.hidden = false;
+      document.querySelectorAll('[data-term]').forEach((el) => el.setAttribute('aria-expanded', el === btn ? 'true' : 'false'));
+      const br = btn.getBoundingClientRect();
+      const pr = termPop.getBoundingClientRect();
+      const left = Math.max(12, Math.min(window.innerWidth - pr.width - 12, br.left + br.width / 2 - pr.width / 2));
+      const top = (br.bottom + pr.height + 12 <= window.innerHeight) ? br.bottom + 8 : Math.max(12, br.top - pr.height - 8);
+      termPop.style.left = `${Math.round(left)}px`;
+      termPop.style.top = `${Math.round(top)}px`;
+      if (pin) pinnedBtn = btn;
+    };
+    document.querySelectorAll('[data-term]').forEach((btn) => {
+      btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !pinnedBtn) showPop(btn, false); });
+      btn.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !pinnedBtn) hidePop(); });
+      btn.addEventListener('focus', () => { if (!pinnedBtn) showPop(btn, false); });
+      btn.addEventListener('blur', () => { if (!pinnedBtn) hidePop(); });
+      btn.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (pinnedBtn === btn) hidePop(); else showPop(btn, true);
+      });
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (termPop && !termPop.hidden && !termPop.contains(e.target) && !e.target.closest('[data-term]')) hidePop();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && termPop && !termPop.hidden) hidePop(); });
   </script>
 </body>
 

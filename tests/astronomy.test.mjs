@@ -408,7 +408,7 @@ test('THAILAND_PROVINCES includes all 77 unique provinces with valid coordinates
   assert.equal(astro.findObserverLocation('เส้นเวลามาตรฐาน (105.0°E)').lonDeg, 105.0);
 });
 
-test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Taurus/Gemini, zero roundRect, zero emoji, SW planisphere-v27', async () => {
+test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Taurus/Gemini, zero roundRect, zero emoji, SW planisphere-v39', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -442,13 +442,13 @@ test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Tau
 
   // Hygiene checks
   const sw = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('v36') && sw.includes('sky-preview.js'));
+  assert.ok(sw.includes('v39') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
   const spSrc = fs.readFileSync(path.join(rootDir, 'js/sky-preview.js'), 'utf8');
   const spCode = spSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.equal(/\.roundRect\s*\(/.test(spCode), false, 'sky-preview.js must have zero roundRect pills');
   assert.equal(/\p{Extended_Pictographic}/gu.test(spSrc), false, 'sky-preview.js must have zero emojis');
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=23'));
+  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=39'));
 });
 
 test('v23: Auriga and Andromeda exist in SKY_CONSTELLATIONS and are above horizon Dec 26 20:40 N', () => {
@@ -466,5 +466,29 @@ test('v23: Auriga and Andromeda exist in SKY_CONSTELLATIONS and are above horizo
     const c = byId[id];
     const above = c.stars.some(([ra, dec]) => skyPreview.projectHorizonStar(ra, dec, lst, 13.76, 0, 320, 180).altDeg > 2);
     assert.ok(above, `${id} should be above horizon on Dec 26 20:40 at 13.76N`);
+  }
+});
+
+test('Golden UX (v38): Progressive Disclosure, Fullscreen Parity, Quiz Solve Lock & Glossary Terms', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const glossary = require('../js/glossary.js');
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+
+  assert.match(html, /id="chkShowAllParams"/);
+  assert.match(html, /class="[^"]*\bpl-advanced-details\b/);
+  assert.match(html, /id="ggFullscreenBtn"/);
+  assert.match(html, /id="plTermPopover"/);
+  assert.match(html, /id="quizSolveBtn"/);
+  assert.match(html, /id="nightVisionBtn"(?![^>]*\bhidden\b)/, 'Night-Vision must remain enabled in planisphere');
+  assert.equal(/ว30162|สสวท|สอวน|IPST|POSN/.test(html), false, 'index.html must not contain banned curriculum acronyms');
+
+  assert.equal(glossary.canUnlockMissionSolve({ attempts: 0, hintViewed: false }), false);
+  assert.equal(glossary.canUnlockMissionSolve({ attempts: 1, hintViewed: false }), true);
+  assert.equal(glossary.canUnlockMissionSolve({ attempts: 0, hintViewed: true }), true);
+  for (const key of ['Zenith', 'Meridian', 'Ecliptic', 'AltAz', 'SiderealTime']) {
+    assert.ok(glossary.GLOSSARY_TERMS[key] && glossary.GLOSSARY_TERMS[key].bodyTh, `Missing glossary term ${key}`);
   }
 });

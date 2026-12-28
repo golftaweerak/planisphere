@@ -2010,3 +2010,30 @@ html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .guide
     animation: none;
   }
 }
+
+/* Round C Light Mode WCAG >= 4.5:1 Contrast Override */
+html[data-color-mode="light"]:not(.dark) .pl-term-chip,
+html[data-color-mode="light"]:not(.dark) .pl-adv-badge,
+html[data-color-mode="light"]:not(.dark) .pl-mission-pill {
+  color: #075985 !important;
+  border-color: rgba(3, 105, 161, 0.45) !important;
+}
+html[data-color-mode="light"]:not(.dark) .pl-term-chip {
+  background: transparent !important;
+  border-bottom-color: #0369a1 !important;
+}
+html[data-color-mode="light"]:not(.dark) .pl-adv-badge {
+  background: rgba(3, 105, 161, 0.10) !important;
+}
+html[data-color-mode="light"]:not(.dark) .panel-tab[aria-selected="true"],
+html[data-color-mode="light"]:not(.dark) .panel-tab.is-active,
+html[data-color-mode="light"]:not(.dark) button#tabControl.panel-tab {
+  color: #0c4a6e !important;
+  background: rgba(224, 242, 254, 0.92) !important;
+  border-color: rgba(3, 105, 161, 0.45) !important;
+}
+html[data-color-mode="light"]:not(.dark) button.pl-term-chip {
+  background: rgba(248, 250, 252, 0.96) !important;
+  color: #0c4a6e !important;
+  border-bottom: 1.5px dashed #0369a1 !important;
+}

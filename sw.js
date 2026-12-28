@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planisphere-';
-const CACHE_NAME = `${CACHE_PREFIX}v36`;
+const CACHE_NAME = `${CACHE_PREFIX}v39`;
 
 const PRECACHE_URLS = [
   './',
@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
   './js/constellations.js',
   './js/sky-preview.js',
   './js/quiz.js',
+  './js/glossary.js',
   './js/viewport.js',
   './share/tooltip.js',
   './js/math-render.js',

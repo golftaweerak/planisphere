@@ -283,6 +283,7 @@
       });
     }
 
+    const preloadedHemiImages = [];
     function scheduleSecondaryPreload() {
       if (secondaryPreloadStarted) {
         return;
@@ -294,6 +295,7 @@
           const img = new Image();
           img.decoding = 'async';
           img.src = src;
+          preloadedHemiImages.push(img);
         });
       };
       if (typeof window.requestIdleCallback === 'function') {
@@ -484,7 +486,7 @@
       let visibleCount = 0;
 
       constellationCardMap.forEach(({ item, card, badge, times }) => {
-        const status = constellationsMod.getConstellationStatus(item, dayOfYear, state.hourDecimal);
+        const status = constellationsMod.getConstellationStatus(item, dayOfYear, state.hourDecimal, { lonDeg: state.lonDeg ?? 100.5, useLongitudeCompensation: state.useLongitudeCompensation !== false });
         const matchesFilter =
           (state.constellationFilter !== 'visible' || status.isVisibleNow) &&
           (state.constellationFilter !== 'north' || item.hemisphere === 'north') &&
@@ -677,7 +679,16 @@
       els.hemisphereTip.textContent = asset.tip;
 
       els.hemiNorthBtn.setAttribute('aria-pressed', String(nextHemisphere === 'north'));
+      els.hemiNorthBtn.classList.toggle('is-active', nextHemisphere === 'north');
       els.hemiSouthBtn.setAttribute('aria-pressed', String(nextHemisphere === 'south'));
+      els.hemiSouthBtn.classList.toggle('is-active', nextHemisphere === 'south');
+
+      if (!els.starDiscImg.complete || els.starDiscImg.naturalWidth === 0) {
+        const loaderTxt = els.stageLoader?.querySelector('.stage-loader-text');
+        if (loaderTxt) loaderTxt.textContent = 'กำลังโหลดแผนที่ดาว...';
+        els.planisphereStage.classList.add('is-loading');
+        els.stageLoader.classList.remove('is-hidden');
+      }
 
       if (!options.deferSync) {
         syncTargetAngle(false);
@@ -1124,6 +1135,7 @@
       els.quizCheckRotateBtn.addEventListener('click', () => {
         const res = quizEngine.checkRotateAnswer(state);
         showQuizFeedback(res.correct, res.explanation);
+        if (els.quizApplySetupBtn) els.quizApplySetupBtn.disabled = false;
         updateQuizStatsUI();
       });
 
@@ -1468,6 +1480,11 @@
       if (els.fullscreenBtn) {
         els.fullscreenBtn.setAttribute('aria-pressed', String(isFs));
       }
+      const ggFs = document.getElementById('ggFullscreenBtn');
+      if (ggFs) {
+        ggFs.setAttribute('aria-pressed', String(isFs));
+        ggFs.classList.toggle('is-active', isFs);
+      }
       if (els.fieldFullscreenBtn) {
         els.fieldFullscreenBtn.setAttribute('aria-pressed', String(isFs));
         els.fieldFullscreenBtn.textContent = isFs ? 'ออกจากเต็มจอ' : 'เปิดเต็มจอ';
@@ -1519,6 +1536,14 @@
 
     if (els.fullscreenBtn) {
       els.fullscreenBtn.addEventListener('click', toggleFullscreen);
+    }
+    const ggFsBtn = document.getElementById('ggFullscreenBtn');
+    if (ggFsBtn) {
+      if (document.documentElement.classList.contains('gg-embed-mode')) {
+        ggFsBtn.hidden = true;
+      } else {
+        ggFsBtn.addEventListener('click', toggleFullscreen);
+      }
     }
     if (els.fieldFullscreenBtn) {
       els.fieldFullscreenBtn.addEventListener('click', toggleFullscreen);
@@ -1938,7 +1963,9 @@
     els.horizonMaskImg.src = initialAsset.mask;
     els.hemisphereTip.textContent = initialAsset.tip;
     els.hemiNorthBtn.setAttribute('aria-pressed', String(state.hemisphere === 'north'));
+    els.hemiNorthBtn.classList.toggle('is-active', state.hemisphere === 'north');
     els.hemiSouthBtn.setAttribute('aria-pressed', String(state.hemisphere === 'south'));
+    els.hemiSouthBtn.classList.toggle('is-active', state.hemisphere === 'south');
 
     applyNightVision(state.nightVision);
     applyGridVisibility(state.showGrid);

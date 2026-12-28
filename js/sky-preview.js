@@ -170,7 +170,7 @@
       edges: [[5, 1], [5, 0], [0, 3], [3, 4], [4, 2], [2, 1], [1, 0], [2, 6], [6, 4], [4, 7], [7, 3]]
     },
     {
-      id: 'perseus', nameTh: 'เพอร์ซีอัส', priority: 76,
+      id: 'perseus', nameTh: 'เพอร์เซอุส', priority: 76,
       stars: [
         // 0 Mirfak, 1 Algol, 2 delta Per, 3 gamma Per, 4 zeta Per, 5 epsilon Per
         [3.41, 49.86, 1.8], [3.14, 40.96, 2.1], [3.72, 47.79, 3.0], [3.08, 53.51, 2.9], [3.90, 31.88, 2.9], [3.96, 40.01, 2.9]
@@ -427,7 +427,7 @@
       starAlpha = lerp(0.05, 0.35, t);
       mwAlpha = 0;
       phase = 'civil';
-      labelTh = 'สนธยาพลบค่ำ';
+      labelTh = hourDecimal < 12 ? 'สนธยาเช้ามืด' : 'สนธยาพลบค่ำ';
     } else if (sunAlt >= -12) {
       const t = clamp((-sunAlt - 6) / 6, 0, 1);
       topRgb = lerpRgb(lerpRgb(CIV_TOP, NAUT_TOP, 0.4), NAUT_TOP, t);
