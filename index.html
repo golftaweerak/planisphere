@@ -15,8 +15,8 @@
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="./styles/tokens.css?v=43">
-  <link rel="stylesheet" href="./styles/main.css?v=43">
+  <link rel="stylesheet" href="./styles/tokens.css?v=44">
+  <link rel="stylesheet" href="./styles/main.css?v=44">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 
   <style>
@@ -336,6 +336,10 @@
     }
 
     @media (max-width: 767px) and (orientation: portrait) {
+      .pl-mobile-quick-bar {
+        bottom: 156px !important;
+      }
+
       #planisphereViewport.planisphere-viewport {
         padding: 52px 0 98px !important;
         box-sizing: border-box !important;
@@ -1113,19 +1117,29 @@
       appearance: none;
       display: inline-flex;
       align-items: center;
-      padding: 0 2px;
-      border: 0;
+      padding: 2px 7px;
+      border: 1px solid rgba(56, 189, 248, 0.32);
       border-bottom: 1.5px dashed #38bdf8;
-      background: transparent;
+      border-radius: 6px;
+      background: rgba(14, 165, 233, 0.12);
       color: #7dd3fc;
       font-family: inherit;
       font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
     }
-    html[data-color-mode="light"]:not(.dark) .pl-term-chip {
-      border-bottom-color: #0284c7;
-      color: #0284c7;
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-term-chip,
+    html:not(.dark):not([data-theme="night-vision"]) .pl-term-chip {
+      background: rgba(224, 242, 254, 0.96);
+      border: 1px solid rgba(3, 105, 161, 0.35);
+      border-bottom: 1.5px dashed #0369a1;
+      color: #0c4a6e;
+    }
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-term-chip:is(:hover, :focus-visible, .active, .is-active, [aria-expanded="true"], [aria-pressed="true"]),
+    html:not(.dark):not([data-theme="night-vision"]) .pl-term-chip:is(:hover, :focus-visible, .active, .is-active, [aria-expanded="true"], [aria-pressed="true"]) {
+      background: #0c4a6e;
+      border-color: #0c4a6e;
+      color: #ffffff;
     }
     .pl-term-btn {
       appearance: none;
@@ -1153,6 +1167,18 @@
       background: rgba(56, 189, 248, 0.18);
       color: #7dd3fc;
     }
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-term-btn,
+    html:not(.dark):not([data-theme="night-vision"]) .pl-term-btn {
+      background: #e0f2fe;
+      border-color: rgba(3, 105, 161, 0.40);
+      color: #0c4a6e;
+    }
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-term-btn:is(:hover, :focus-visible, [aria-expanded="true"]),
+    html:not(.dark):not([data-theme="night-vision"]) .pl-term-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      background: #0c4a6e;
+      border-color: #0c4a6e;
+      color: #ffffff;
+    }
     .pl-advanced-details {
       margin-top: 0.55rem;
       border-top: 1px dashed rgba(148, 163, 184, 0.28);
@@ -1171,8 +1197,9 @@
       color: #7dd3fc;
       user-select: none;
     }
-    html[data-color-mode="light"]:not(.dark) .pl-advanced-details > summary {
-      color: #0284c7;
+    html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-advanced-details > summary,
+    html:not(.dark):not([data-theme="night-vision"]) .pl-advanced-details > summary {
+      color: #075985;
     }
     .pl-advanced-details > summary::-webkit-details-marker {
       display: none;
@@ -1227,7 +1254,7 @@
     .pl-term-popover strong {
       display: block;
       margin-bottom: 0.28rem;
-      color: #0284c7;
+      color: #075985;
       font-family: 'Kanit', 'Sarabun', sans-serif;
       font-size: 0.82rem;
       line-height: 1.45;
@@ -1264,7 +1291,7 @@
         position: absolute;
         left: 10px;
         right: 10px;
-        bottom: 102px;
+        bottom: 108px;
         z-index: 26;
         padding: 6px 10px;
         border-radius: 14px;
@@ -2130,15 +2157,15 @@
     <p id="plTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/astronomy.js?v=43"></script>
-  <script defer src="./js/constellations.js?v=43"></script>
-  <script defer src="./js/sky-preview.js?v=43"></script>
-  <script defer src="./js/quiz.js?v=43"></script>
-  <script defer src="./js/glossary.js?v=43"></script>
-  <script defer src="./js/viewport.js?v=43"></script>
+  <script defer src="./js/astronomy.js?v=44"></script>
+  <script defer src="./js/constellations.js?v=44"></script>
+  <script defer src="./js/sky-preview.js?v=44"></script>
+  <script defer src="./js/quiz.js?v=44"></script>
+  <script defer src="./js/glossary.js?v=44"></script>
+  <script defer src="./js/viewport.js?v=44"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/math-render.js?v=43"></script>
-  <script defer src="./js/app.js?v=43"></script>
+  <script defer src="./js/math-render.js?v=44"></script>
+  <script defer src="./js/app.js?v=44"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

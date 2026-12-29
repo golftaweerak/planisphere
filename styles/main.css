@@ -2011,29 +2011,55 @@ html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .guide
   }
 }
 
-/* Round C Light Mode WCAG >= 4.5:1 Contrast Override */
-html[data-color-mode="light"]:not(.dark) .pl-term-chip,
-html[data-color-mode="light"]:not(.dark) .pl-adv-badge,
-html[data-color-mode="light"]:not(.dark) .pl-mission-pill {
+/* Round 4 Light Mode WCAG >= 5.0:1 Contrast Override */
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-term-chip,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-adv-badge,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-mission-pill {
   color: #075985 !important;
   border-color: rgba(3, 105, 161, 0.45) !important;
 }
-html[data-color-mode="light"]:not(.dark) .pl-term-chip {
-  background: transparent !important;
-  border-bottom-color: #0369a1 !important;
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-adv-badge {
+  background: rgba(224, 242, 254, 0.96) !important;
 }
-html[data-color-mode="light"]:not(.dark) .pl-adv-badge {
-  background: rgba(3, 105, 161, 0.10) !important;
-}
-html[data-color-mode="light"]:not(.dark) .panel-tab[aria-selected="true"],
-html[data-color-mode="light"]:not(.dark) .panel-tab.is-active,
-html[data-color-mode="light"]:not(.dark) button#tabControl.panel-tab {
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .panel-tab[aria-selected="true"],
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .panel-tab.is-active,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) button#tabControl.panel-tab {
   color: #0c4a6e !important;
   background: rgba(224, 242, 254, 0.92) !important;
   border-color: rgba(3, 105, 161, 0.45) !important;
 }
-html[data-color-mode="light"]:not(.dark) button.pl-term-chip {
-  background: rgba(248, 250, 252, 0.96) !important;
+html[data-color-mode="light"]:not([data-theme="night-vision"]) button.pl-term-chip,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-term-chip {
+  background: rgba(224, 242, 254, 0.96) !important;
   color: #0c4a6e !important;
+  border: 1px solid rgba(3, 105, 161, 0.35) !important;
   border-bottom: 1.5px dashed #0369a1 !important;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) button.pl-term-chip:is(:hover, :focus-visible, .active, .is-active, [aria-expanded="true"], [aria-pressed="true"]),
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .pl-term-chip:is(:hover, :focus-visible, .active, .is-active, [aria-expanded="true"], [aria-pressed="true"]) {
+  background: #0c4a6e !important;
+  color: #ffffff !important;
+  border-color: #0c4a6e !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .preset-chip {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .preset-chip:is(:hover, :focus-visible, .active, .is-active, [aria-pressed="true"]) {
+  background: #e0f2fe !important;
+  color: #0c4a6e !important;
+  border-color: rgba(3, 105, 161, 0.50) !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-rate-pill.is-fast {
+  background: #e0f2fe !important;
+  color: #0c4a6e !important;
+  border-color: rgba(3, 105, 161, 0.50) !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-rate-pill.is-reverse {
+  background: #ffedd5 !important;
+  color: #9a3412 !important;
+  border-color: rgba(154, 52, 18, 0.45) !important;
 }
