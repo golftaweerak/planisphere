@@ -382,16 +382,15 @@
    */
   function getSolarAltitudeDeg(doy, hourDecimal, latDeg = 15, lonDeg = 100.5, tzHours = 7) {
     const h = ((hourDecimal % 24) + 24) % 24;
-    if (astro && typeof astro.getSunRightAscension === 'function' && typeof astro.getSunDeclination === 'function') {
-      const sunRa = astro.getSunRightAscension(doy);
-      const sunDec = astro.getSunDeclination(doy);
-      const lst = astro.getLocalSiderealTime
-        ? astro.getLocalSiderealTime(doy, h)
-        : wrap360((h - 12) * 15 + sunRa * 15) / 15;
-      return eqToHorizUnitVec(sunRa, sunDec, lst, latDeg).altDeg;
-    }
-    const decl = 23.44 * Math.sin(((2 * Math.PI) / 365) * (doy - 81));
-    const ha = (h - 12 + (lonDeg - tzHours * 15) / 15) * 15 * DEG_TO_RAD;
+    const decl =
+      astro && typeof astro.getSunDeclination === 'function'
+        ? astro.getSunDeclination(doy)
+        : 23.44 * Math.sin(((2 * Math.PI) / 365) * (doy - 81));
+    const eqTimeMin =
+      astro && typeof astro.getEquationOfTimeMinutes === 'function'
+        ? astro.getEquationOfTimeMinutes(doy)
+        : 0;
+    const ha = ((h - 12) * 15 + (lonDeg - tzHours * 15) + eqTimeMin * 0.25) * DEG_TO_RAD;
     const decR = decl * DEG_TO_RAD;
     const latR = latDeg * DEG_TO_RAD;
     return Math.asin(clamp(Math.sin(decR) * Math.sin(latR) + Math.cos(decR) * Math.cos(latR) * Math.cos(ha), -1, 1)) * RAD_TO_DEG;

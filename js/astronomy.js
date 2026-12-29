@@ -461,16 +461,20 @@
     return normalizeHours24(getSunRightAscension(dayOfYear) + hourDecimal - 12);
   }
 
-  function getSolarEvents(dayOfYear, latDeg = THAILAND_LAT, lonDeg = THAILAND_LON, tzHours = THAILAND_TZ) {
+  function getEquationOfTimeMinutes(dayOfYear) {
     const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
-    const eqTimeMin =
+    return (
       229.18 *
       (0.000075 +
         0.001868 * Math.cos(gamma) -
         0.032077 * Math.sin(gamma) -
         0.014615 * Math.cos(2 * gamma) -
-        0.040849 * Math.sin(2 * gamma));
+        0.040849 * Math.sin(2 * gamma))
+    );
+  }
 
+  function getSunDeclination(dayOfYear) {
+    const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
     const declRad =
       0.006918 -
       0.399912 * Math.cos(gamma) +
@@ -479,6 +483,12 @@
       0.000907 * Math.sin(2 * gamma) -
       0.002697 * Math.cos(3 * gamma) +
       0.00148 * Math.sin(3 * gamma);
+    return declRad * RAD_TO_DEG;
+  }
+
+  function getSolarEvents(dayOfYear, latDeg = THAILAND_LAT, lonDeg = THAILAND_LON, tzHours = THAILAND_TZ) {
+    const eqTimeMin = getEquationOfTimeMinutes(dayOfYear);
+    const declRad = getSunDeclination(dayOfYear) * DEG_TO_RAD;
 
     const solarNoonMin = 720 - 4 * lonDeg - eqTimeMin + tzHours * 60;
     const solarNoon = normalizeHours24(solarNoonMin / 60);
@@ -618,6 +628,8 @@
     deltaHoursFromDeltaAngle,
     stepDateTime,
     getSunRightAscension,
+    getEquationOfTimeMinutes,
+    getSunDeclination,
     getLocalSiderealTime,
     getLongitudeOffsetInfo,
     getLocalMeanTime,

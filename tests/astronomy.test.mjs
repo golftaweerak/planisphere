@@ -442,13 +442,13 @@ test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Tau
 
   // Hygiene checks
   const sw = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('v44') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
+  assert.ok(sw.includes('v45') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
   const spSrc = fs.readFileSync(path.join(rootDir, 'js/sky-preview.js'), 'utf8');
   const spCode = spSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.equal(/\.roundRect\s*\(/.test(spCode), false, 'sky-preview.js must have zero roundRect pills');
   assert.equal(/\p{Extended_Pictographic}/gu.test(spSrc), false, 'sky-preview.js must have zero emojis');
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=44'));
+  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=45'));
 });
 
 test('v23: Auriga and Andromeda exist in SKY_CONSTELLATIONS and are above horizon Dec 26 20:40 N', () => {
@@ -526,4 +526,49 @@ test('v43: getConstellationStatus accepts positional and options-object args wit
   }
 
   assert.ok(visibleCount >= 4, `Expected multiple visible constellations at 20:00 day 355, got ${visibleCount}`);
+});
+
+test('v45: getSunDeclination, getEquationOfTimeMinutes, and getSolarAltitudeDeg match getSolarEvents', () => {
+  const astro = require('../js/astronomy.js');
+  const skyPreview = require('../js/sky-preview.js');
+
+  assert.equal(typeof astro.getSunDeclination, 'function');
+  assert.equal(typeof astro.getEquationOfTimeMinutes, 'function');
+
+  // Verify declination bounds at solstices and equinoxes
+  const declMar = astro.getSunDeclination(80);
+  const declJun = astro.getSunDeclination(172);
+  const declSep = astro.getSunDeclination(266);
+  const declDec = astro.getSunDeclination(355);
+  assert.ok(Math.abs(declMar) < 1.5, `Expected ~0° near March equinox, got ${declMar}`);
+  assert.ok(declJun > 22.5 && declJun < 24.0, `Expected ~+23.4° near June solstice, got ${declJun}`);
+  assert.ok(Math.abs(declSep) < 1.5, `Expected ~0° near Sep equinox, got ${declSep}`);
+  assert.ok(declDec < -22.5 && declDec > -24.0, `Expected ~-23.4° near Dec solstice, got ${declDec}`);
+
+  // Verify equation of time stays within physical bounds [-17, +17] min across the year
+  for (let d = 1; d <= 365; d += 10) {
+    const eot = astro.getEquationOfTimeMinutes(d);
+    assert.ok(Number.isFinite(eot) && eot >= -17 && eot <= 17, `EoT out of bounds at doy=${d}: ${eot}`);
+  }
+
+  // Verify solar altitude peaks at solarNoon and crosses ~0° near sunrise/sunset
+  const testCases = [
+    { doy: 80, lat: 13.76, lon: 100.5, tz: 7 },
+    { doy: 172, lat: 18.79, lon: 98.99, tz: 7 },
+    { doy: 355, lat: 15.0, lon: 105.0, tz: 7 }
+  ];
+  for (const tc of testCases) {
+    const ev = astro.getSolarEvents(tc.doy, tc.lat, tc.lon, tc.tz);
+    const decl = astro.getSunDeclination(tc.doy);
+    const expectedPeak = 90 - Math.abs(tc.lat - decl);
+    const peakAlt = skyPreview.getSolarAltitudeDeg(tc.doy, ev.solarNoon, tc.lat, tc.lon, tc.tz);
+    assert.ok(
+      Math.abs(peakAlt - expectedPeak) < 0.5,
+      `doy=${tc.doy}: peakAlt=${peakAlt.toFixed(3)} vs expected=${expectedPeak.toFixed(3)}`
+    );
+    const riseAlt = skyPreview.getSolarAltitudeDeg(tc.doy, ev.sunrise, tc.lat, tc.lon, tc.tz);
+    const setAlt = skyPreview.getSolarAltitudeDeg(tc.doy, ev.sunset, tc.lat, tc.lon, tc.tz);
+    assert.ok(Math.abs(riseAlt + 0.833) < 0.25, `doy=${tc.doy}: riseAlt=${riseAlt.toFixed(3)} expected ~-0.833`);
+    assert.ok(Math.abs(setAlt + 0.833) < 0.25, `doy=${tc.doy}: setAlt=${setAlt.toFixed(3)} expected ~-0.833`);
+  }
 });

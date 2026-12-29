@@ -2063,3 +2063,33 @@ html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-rate-pill.
   color: #9a3412 !important;
   border-color: rgba(154, 52, 18, 0.45) !important;
 }
+
+/* Round 5 Light Mode Constellation Cards & Filter Pills (WCAG >= 5.0:1) */
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-card {
+  background: rgba(248, 250, 252, 0.96) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+  color: #0f172a !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-name {
+  color: #0f172a !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-en,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-meta,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-times {
+  color: #334155 !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .filter-pill {
+  background: rgba(241, 245, 249, 0.96) !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+  color: #0f172a !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .filter-pill[aria-pressed="true"] {
+  background: #e0f2fe !important;
+  border-color: rgba(3, 105, 161, 0.50) !important;
+  color: #0c4a6e !important;
+}
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .vis-badge.is-below {
+  color: #334155 !important;
+  background: #e2e8f0 !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
