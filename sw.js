@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planisphere-';
-const CACHE_NAME = `${CACHE_PREFIX}v40`;
+const CACHE_NAME = `${CACHE_PREFIX}v41`;
 
 const PRECACHE_URLS = [
   './',
@@ -27,7 +27,8 @@ const PRECACHE_URLS = [
   './assets/icon.svg',
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
-  './share/sims-catalog.js'
+  './share/sims-catalog.js',
+  './share/sim-gamification.js'
 ];
 
 function isCodeAsset(pathname) {

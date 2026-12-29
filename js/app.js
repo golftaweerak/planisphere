@@ -1117,6 +1117,10 @@
               }
             });
             showQuizFeedback(res.correct, res.explanation);
+            if (res.correct) {
+              const gam = window.GGieSimGamification;
+              gam?.recordMissionComplete('planisphere', q.id, { solvedBySelf: !gam.isMissionAssisted('planisphere', q.id) });
+            }
             updateQuizStatsUI();
           });
           frag.appendChild(btn);
@@ -1133,8 +1137,13 @@
 
     if (quizEngine) {
       els.quizCheckRotateBtn.addEventListener('click', () => {
+        const q = quizEngine.getCurrentQuestion();
         const res = quizEngine.checkRotateAnswer(state);
         showQuizFeedback(res.correct, res.explanation);
+        if (res.correct && q) {
+          const gam = window.GGieSimGamification;
+          gam?.recordMissionComplete('planisphere', q.id, { solvedBySelf: !gam.isMissionAssisted('planisphere', q.id) });
+        }
         if (els.quizApplySetupBtn) els.quizApplySetupBtn.disabled = false;
         updateQuizStatsUI();
       });
@@ -1159,6 +1168,7 @@
       });
 
       els.quizResetBtn.addEventListener('click', () => {
+        window.GGieSimGamification?.clearMissionAssisted('planisphere');
         quizEngine.reset();
         renderQuizQuestion(true);
       });

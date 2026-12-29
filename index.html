@@ -18,8 +18,8 @@
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
     integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=40">
-  <link rel="stylesheet" href="./styles/main.css?v=40">
+  <link rel="stylesheet" href="./styles/tokens.css?v=41">
+  <link rel="stylesheet" href="./styles/main.css?v=41">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 
   <style>
@@ -2136,18 +2136,35 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
     integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
     crossorigin="anonymous"></script>
-  <script defer src="./js/astronomy.js?v=40"></script>
-  <script defer src="./js/constellations.js?v=40"></script>
-  <script defer src="./js/sky-preview.js?v=40"></script>
-  <script defer src="./js/quiz.js?v=40"></script>
-  <script defer src="./js/glossary.js?v=40"></script>
-  <script defer src="./js/viewport.js?v=40"></script>
+  <script defer src="./js/astronomy.js?v=41"></script>
+  <script defer src="./js/constellations.js?v=41"></script>
+  <script defer src="./js/sky-preview.js?v=41"></script>
+  <script defer src="./js/quiz.js?v=41"></script>
+  <script defer src="./js/glossary.js?v=41"></script>
+  <script defer src="./js/viewport.js?v=41"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/math-render.js?v=40"></script>
-  <script defer src="./js/app.js?v=40"></script>
+  <script defer src="./js/math-render.js?v=41"></script>
+  <script defer src="./js/app.js?v=41"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
+    import {
+      registerLabMissions,
+      recordMissionComplete,
+      markMissionAssisted,
+      clearMissionAssisted,
+      isMissionAssisted,
+      bindSimInteractListeners
+    } from './share/sim-gamification.js?v=10';
+
+    window.GGieSimGamification = {
+      recordMissionComplete,
+      markMissionAssisted,
+      clearMissionAssisted,
+      isMissionAssisted
+    };
+    registerLabMissions('planisphere', (window.PlanisphereQuiz?.buildQuestions?.() || []).length);
+    bindSimInteractListeners('planisphere');
 
     const sidebarCtrl = initAuroraSidebar({
       sidebarId: 'controlPanel',
@@ -2317,12 +2334,18 @@
     document.getElementById('quizChoices')?.addEventListener('click', () => { qAttempts += 1; syncSolveLock(); });
     document.getElementById('quizPrevBtn')?.addEventListener('click', resetSolveLock);
     document.getElementById('quizNextBtn')?.addEventListener('click', resetSolveLock);
-    document.getElementById('quizResetBtn')?.addEventListener('click', resetSolveLock);
+    document.getElementById('quizResetBtn')?.addEventListener('click', () => {
+      clearMissionAssisted('planisphere');
+      resetSolveLock();
+    });
     quizSolveBtn?.addEventListener('click', () => {
       if (!glossaryApi?.canUnlockMissionSolve({ attempts: qAttempts, hintViewed: qHintViewed })) return;
       const titleText = document.getElementById('quizTitle')?.textContent || '';
       const qs = window.PlanisphereQuiz?.buildQuestions?.() || [];
       const q = qs.find((item) => item.title === titleText) || qs[0];
+      if (q) {
+        markMissionAssisted('planisphere', q.id);
+      }
       if (q && quizSolveExplain) {
         quizSolveExplain.textContent = q.explanation || '';
         quizSolveExplain.hidden = false;
