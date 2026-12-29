@@ -442,13 +442,13 @@ test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Tau
 
   // Hygiene checks
   const sw = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('v42') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
+  assert.ok(sw.includes('v43') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
   const spSrc = fs.readFileSync(path.join(rootDir, 'js/sky-preview.js'), 'utf8');
   const spCode = spSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.equal(/\.roundRect\s*\(/.test(spCode), false, 'sky-preview.js must have zero roundRect pills');
   assert.equal(/\p{Extended_Pictographic}/gu.test(spSrc), false, 'sky-preview.js must have zero emojis');
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=42'));
+  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=43'));
 });
 
 test('v23: Auriga and Andromeda exist in SKY_CONSTELLATIONS and are above horizon Dec 26 20:40 N', () => {
@@ -491,4 +491,39 @@ test('Golden UX (v38): Progressive Disclosure, Fullscreen Parity, Quiz Solve Loc
   for (const key of ['Zenith', 'Meridian', 'Ecliptic', 'AltAz', 'SiderealTime']) {
     assert.ok(glossary.GLOSSARY_TERMS[key] && glossary.GLOSSARY_TERMS[key].bodyTh, `Missing glossary term ${key}`);
   }
+});
+
+test('v43: getConstellationStatus accepts positional and options-object args with finite rise/set and multiple visible constellations on day 355 20:00', () => {
+  const dayOfYear = 355;
+  const hourDecimal = 20.0;
+  const latDeg = 13.76;
+  const lonDeg = 100.5;
+  const tzHours = 7;
+  let visibleCount = 0;
+
+  for (const item of constellationsMod.CONSTELLATIONS) {
+    const pos = constellationsMod.getConstellationStatus(item, dayOfYear, hourDecimal, latDeg, lonDeg, tzHours, true);
+    const opt = constellationsMod.getConstellationStatus(item, dayOfYear, hourDecimal, {
+      latDeg,
+      observerLonDeg: lonDeg,
+      tzOffsetHours: tzHours,
+      useLongitudeCompensation: true
+    });
+
+    assert.deepEqual(opt, pos, `Mismatch between positional and options-object args for ${item.id}`);
+    assert.ok(Number.isFinite(pos.culminationHour), `culminationHour must be finite for ${item.id}`);
+    assert.ok(Number.isFinite(pos.halfSpanHours), `halfSpanHours must be finite for ${item.id}`);
+    if (!pos.circumpolar && !pos.neverRises) {
+      assert.ok(Number.isFinite(pos.riseHour), `riseHour must be finite (not NaN) for ${item.id}`);
+      assert.ok(Number.isFinite(pos.setHour), `setHour must be finite (not NaN) for ${item.id}`);
+    } else {
+      assert.equal(pos.riseHour, null);
+      assert.equal(pos.setHour, null);
+    }
+    if (pos.isVisibleNow) {
+      visibleCount += 1;
+    }
+  }
+
+  assert.ok(visibleCount >= 4, `Expected multiple visible constellations at 20:00 day 355, got ${visibleCount}`);
 });

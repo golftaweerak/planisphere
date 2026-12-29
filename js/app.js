@@ -486,7 +486,15 @@
       let visibleCount = 0;
 
       constellationCardMap.forEach(({ item, card, badge, times }) => {
-        const status = constellationsMod.getConstellationStatus(item, dayOfYear, state.hourDecimal, { lonDeg: state.lonDeg ?? 100.5, useLongitudeCompensation: state.useLongitudeCompensation !== false });
+        const status = constellationsMod.getConstellationStatus(
+          item,
+          dayOfYear,
+          state.hourDecimal,
+          state.observerLatDeg,
+          state.observerLonDeg,
+          state.tzOffsetHours,
+          state.useLongitudeCompensation
+        );
         const matchesFilter =
           (state.constellationFilter !== 'visible' || status.isVisibleNow) &&
           (state.constellationFilter !== 'north' || item.hemisphere === 'north') &&

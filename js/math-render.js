@@ -65,6 +65,42 @@
   }
 
   /**
+   * Converts a LaTeX math string into a clean plain-text Unicode fallback for offline rendering.
+   * @param {string} tex
+   * @returns {string}
+   */
+  function plainFallbackFromTex(tex) {
+    return String(tex == null ? '' : tex)
+      .replace(/\^\{\\mathrm\{h\}\}\\,/g, 'ʰ ')
+      .replace(/\^\{\\mathrm\{h\}\}/g, 'ʰ')
+      .replace(/\^\{\\mathrm\{m\}\}\\,/g, 'ᵐ ')
+      .replace(/\^\{\\mathrm\{m\}\}/g, 'ᵐ')
+      .replace(/\^\{\\mathrm\{s\}\}/g, 'ˢ')
+      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+      .replace(/\\(?:mathrm|text|operatorname)\{([^{}]*)\}/g, '$1')
+      .replace(/\\Delta\b/g, 'Δ')
+      .replace(/\\varphi\b/g, 'φ')
+      .replace(/\\phi\b/g, 'φ')
+      .replace(/\\circ\b/g, '°')
+      .replace(/\\lambda\b/g, 'λ')
+      .replace(/\\alpha\b/g, 'α')
+      .replace(/\\delta\b/g, 'δ')
+      .replace(/\\theta\b/g, 'θ')
+      .replace(/\\approx\b/g, '≈')
+      .replace(/\\pm\b/g, '±')
+      .replace(/\\times\b/g, '×')
+      .replace(/\\cdot\b/g, '·')
+      .replace(/\\leq?\b/g, '≤')
+      .replace(/\\geq?\b/g, '≥')
+      .replace(/\\neq\b/g, '≠')
+      .replace(/\\(?:,|;|:|quad|qquad)/g, ' ')
+      .replace(/[{}]/g, '')
+      .replace(/\\/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /**
    * Checks whether KaTeX is loaded in the browser global scope.
    * @returns {boolean}
    */
@@ -84,7 +120,7 @@
     const opts = options || {};
     const displayMode = Boolean(opts.displayMode);
     const texStr = String(tex == null ? '' : tex);
-    const fallbackText = opts.fallbackText !== undefined ? String(opts.fallbackText) : texStr;
+    const fallbackText = opts.fallbackText !== undefined ? String(opts.fallbackText) : plainFallbackFromTex(texStr);
     const dispFlag = displayMode ? '1' : '0';
 
     if (
@@ -241,6 +277,7 @@
 
   return {
     parseMathSegments,
+    plainFallbackFromTex,
     isKaTeXReady,
     renderTex,
     renderStaticMath,

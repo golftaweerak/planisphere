@@ -175,7 +175,34 @@
     return Math.abs((((a - b) % 24) + 36) % 24 - 12);
   }
 
-  function getConstellationStatus(constellation, dayOfYear, hourDecimal, latDeg = 15.0, lonDeg = 100.5, tzHours = 7, useLongitudeCompensation = true) {
+  function getConstellationStatus(constellation, dayOfYear, hourDecimal, latOrOpts = 15.0, lonDegArg = 100.5, tzHoursArg = 7, useLonCompArg = true) {
+    let latDeg = 15.0;
+    let lonDeg = 100.5;
+    let tzHours = 7;
+    let useLongitudeCompensation = true;
+
+    if (latOrOpts && typeof latOrOpts === 'object') {
+      if (Number.isFinite(latOrOpts.latDeg)) latDeg = latOrOpts.latDeg;
+      if (Number.isFinite(latOrOpts.lonDeg)) {
+        lonDeg = latOrOpts.lonDeg;
+      } else if (Number.isFinite(latOrOpts.observerLonDeg)) {
+        lonDeg = latOrOpts.observerLonDeg;
+      }
+      if (Number.isFinite(latOrOpts.tzHours)) {
+        tzHours = latOrOpts.tzHours;
+      } else if (Number.isFinite(latOrOpts.tzOffsetHours)) {
+        tzHours = latOrOpts.tzOffsetHours;
+      }
+      if (latOrOpts.useLongitudeCompensation !== undefined) {
+        useLongitudeCompensation = Boolean(latOrOpts.useLongitudeCompensation);
+      }
+    } else {
+      if (Number.isFinite(latOrOpts)) latDeg = latOrOpts;
+      if (Number.isFinite(lonDegArg)) lonDeg = lonDegArg;
+      if (Number.isFinite(tzHoursArg)) tzHours = tzHoursArg;
+      if (useLonCompArg !== undefined) useLongitudeCompensation = Boolean(useLonCompArg);
+    }
+
     const sunRa = astro.getSunRightAscension(dayOfYear);
     const lonOffsetHours = useLongitudeCompensation ? (lonDeg - tzHours * 15) / 15 : 0;
     const lst = astro.normalizeHours24(astro.getLocalSiderealTime(dayOfYear, hourDecimal) + lonOffsetHours);
