@@ -1620,12 +1620,12 @@ html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .quiz-
 }
 
 /* Fix mobile Light/Dark bottom toolbar button contrast & sidebar lab-switcher clearance */
-html.dark .stage-toolbar .btn-icon,
-html[data-color-mode="dark"] .stage-toolbar .btn-icon,
-html.dark .stage-toolbar .btn-compact,
-html[data-color-mode="dark"] .stage-toolbar .btn-compact,
-html.dark .stage-toolbar .mode-btn:not([aria-pressed="true"]),
-html[data-color-mode="dark"] .stage-toolbar .mode-btn:not([aria-pressed="true"]) {
+html.dark:not([data-theme="night-vision"]) .stage-toolbar .btn-icon,
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .stage-toolbar .btn-icon,
+html.dark:not([data-theme="night-vision"]) .stage-toolbar .btn-compact,
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .stage-toolbar .btn-compact,
+html.dark:not([data-theme="night-vision"]) .stage-toolbar .mode-btn:not([aria-pressed="true"]),
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .stage-toolbar .mode-btn:not([aria-pressed="true"]) {
   background: rgba(15, 23, 42, 0.72) !important;
   color: #f1f5f9 !important;
   border-color: rgba(148, 163, 184, 0.28) !important;
@@ -1639,7 +1639,10 @@ html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .stage
 }
 #ggLabSwitcherSlot {
   position: static !important;
-  margin-top: 12px !important;
+  margin-top: 0 !important;
+  flex-shrink: 0;
+  max-height: 34%;
+  overflow-y: auto;
 }
 
 .app-toast {

@@ -15,8 +15,8 @@
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="./styles/tokens.css?v=48">
-  <link rel="stylesheet" href="./styles/main.css?v=48">
+  <link rel="stylesheet" href="./styles/tokens.css?v=49">
+  <link rel="stylesheet" href="./styles/main.css?v=49">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 
   <style>
@@ -1039,7 +1039,21 @@
        6. Night-Vision Mode — Pure Black-Red Override (wins over Light & Dark)
        ========================================================================== */
     html[data-theme="night-vision"],
+    html[data-theme="night-vision"][data-color-mode="dark"],
+    html[data-theme="night-vision"][data-color-mode="light"],
+    html[data-theme="night-vision"][data-sim-category="astronomy"],
+    html[data-theme="night-vision"].dark[data-sim-category="astronomy"],
+    html[data-theme="night-vision"][data-color-mode="dark"][data-sim-category="astronomy"],
+    html[data-theme="night-vision"][data-color-mode="light"][data-sim-category="astronomy"],
     html[data-theme="night-vision"] body {
+      --aurora-orb-1: rgba(185, 28, 28, 0.38) !important;
+      --aurora-orb-2: rgba(127, 29, 29, 0.30) !important;
+      --aurora-border-glow: rgba(220, 38, 38, 0.44) !important;
+      --aurora-accent: #ef4444 !important;
+      --aurora-accent-text: #fca5a5 !important;
+      --aurora-active-bg: rgba(185, 28, 28, 0.28) !important;
+      --gg-accent: #ef4444 !important;
+      --gg-accent-strong: #b91c1c !important;
       background-color: #050000 !important;
       background-image:
         radial-gradient(circle at 50% 45%, rgba(127, 29, 29, 0.18) 0%, transparent 62%),
@@ -1103,6 +1117,200 @@
     html[data-theme="night-vision"] .stage-status-pill .status-datetime,
     html[data-theme="night-vision"] .stage-toolbar .zoom-readout {
       color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .stage-status-pill .status-hemisphere,
+    html[data-theme="night-vision"] .stage-status-pill .status-angle,
+    html[data-theme="night-vision"] .stage-status-pill .status-sep,
+    html[data-theme="night-vision"] .slider-value-badge,
+    html[data-theme="night-vision"] .pl-quick-val,
+    html[data-theme="night-vision"] .pl-advanced-details > summary {
+      color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .gg-brand-title,
+    html[data-theme="night-vision"] .gg-brand-title.gg-brand-link {
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+      color: #fca5a5 !important;
+      -webkit-text-fill-color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .gg-menu-pill,
+    html[data-theme="night-vision"] .gg-icon-btn {
+      background: rgba(34, 6, 6, 0.88) !important;
+      color: #fca5a5 !important;
+      border-color: rgba(220, 38, 38, 0.42) !important;
+    }
+
+    html[data-theme="night-vision"] .gg-aurora-glow::before,
+    html[data-theme="night-vision"] .gg-aurora-glow::after {
+      background: radial-gradient(circle, rgba(185, 28, 28, 0.24) 0%, transparent 70%) !important;
+    }
+
+    html[data-theme="night-vision"] .gg-tree-item.gg-nav-active {
+      background: rgba(185, 28, 28, 0.28) !important;
+      color: #fecaca !important;
+      border-color: rgba(239, 68, 68, 0.45) !important;
+    }
+
+    html[data-theme="night-vision"] .gg-nav-active::after {
+      background: #ef4444 !important;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.75) !important;
+    }
+
+    html[data-theme="night-vision"] .pl-show-all-row {
+      background: rgba(34, 6, 6, 0.78) !important;
+      border-color: rgba(220, 38, 38, 0.36) !important;
+      color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .pl-show-all-row input[type="checkbox"] {
+      accent-color: #ef4444 !important;
+      border-color: rgba(220, 38, 38, 0.45) !important;
+    }
+
+    html[data-theme="night-vision"] .pl-term-chip {
+      background: rgba(127, 29, 29, 0.35) !important;
+      border-color: rgba(239, 68, 68, 0.48) !important;
+      border-bottom: 1.5px dashed #ef4444 !important;
+      color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .pl-term-chip:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      background: #991b1b !important;
+      border-color: #ef4444 !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] .pl-term-btn {
+      background: rgba(127, 29, 29, 0.35) !important;
+      border-color: rgba(239, 68, 68, 0.48) !important;
+      color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .pl-term-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      background: #991b1b !important;
+      border-color: #ef4444 !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] .pl-advanced-details {
+      border-top-color: rgba(220, 38, 38, 0.32) !important;
+    }
+
+    html[data-theme="night-vision"] .pl-adv-badge,
+    html[data-theme="night-vision"] #controlPanel .pl-adv-badge,
+    html[data-theme="night-vision"] .pl-advanced-details .pl-adv-badge {
+      background: rgba(185, 28, 28, 0.34) !important;
+      border: 1px solid rgba(239, 68, 68, 0.58) !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] .pl-adv-badge::before,
+    html[data-theme="night-vision"] #controlPanel .pl-adv-badge::before {
+      background: #ef4444 !important;
+    }
+
+    html[data-theme="night-vision"] .stage-toolbar .btn-grid-toggle[aria-pressed="true"],
+    html[data-theme="night-vision"] .stage-toolbar .stage-transport-btn[aria-pressed="true"],
+    html[data-theme="night-vision"] .stage-toolbar .stage-rate-pill.is-fast,
+    html[data-theme="night-vision"] .stage-toolbar .stage-rate-pill.is-reverse {
+      background: rgba(185, 28, 28, 0.34) !important;
+      border-color: rgba(239, 68, 68, 0.58) !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] #controlPanel .panel-tab[aria-selected="true"]::after,
+    html[data-theme="night-vision"] #controlPanel .panel-tab.is-active::after,
+    html[data-theme="night-vision"] .gg-tree-item.gg-nav-active::after {
+      background: #ef4444 !important;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.75) !important;
+    }
+
+    html[data-theme="night-vision"] .gg-quiz-shortcut,
+    html[data-theme="night-vision"] #ggLabSwitcherSlot .gg-quiz-shortcut {
+      color: #fca5a5 !important;
+      background: rgba(127, 29, 29, 0.28) !important;
+      border-color: rgba(220, 38, 38, 0.45) !important;
+    }
+
+    html[data-theme="night-vision"] .gg-quiz-shortcut:hover,
+    html[data-theme="night-vision"] #ggLabSwitcherSlot .gg-quiz-shortcut:hover {
+      background: rgba(185, 28, 28, 0.38) !important;
+      border-color: rgba(239, 68, 68, 0.62) !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] .pl-term-popover {
+      background: #140303 !important;
+      border-color: rgba(220, 38, 38, 0.55) !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] .pl-term-popover strong {
+      color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .pl-solve-explain {
+      background: rgba(127, 29, 29, 0.28) !important;
+      border-color: rgba(220, 38, 38, 0.45) !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] .pl-mobile-quick-bar {
+      background: #140303 !important;
+      border-color: rgba(220, 38, 38, 0.45) !important;
+      color: #fca5a5 !important;
+    }
+
+    html[data-theme="night-vision"] .pl-mobile-quick-bar input[type="range"] {
+      accent-color: #ef4444 !important;
+    }
+
+    html[data-theme="night-vision"] .pl-quick-toggle-btn {
+      background: rgba(185, 28, 28, 0.32) !important;
+      border-color: rgba(239, 68, 68, 0.55) !important;
+      color: #fecaca !important;
+    }
+
+    html[data-theme="night-vision"] #controlPanel.gg-aurora-sidebar .gg-aurora-surface {
+      background: #120202 !important;
+    }
+
+    html[data-theme="night-vision"] .preset-chip {
+      background: rgba(34, 6, 6, 0.85) !important;
+      color: #fca5a5 !important;
+      border-color: rgba(220, 38, 38, 0.36) !important;
+    }
+
+    html[data-theme="night-vision"] .preset-chip:is(:hover, :focus-visible, .active, .is-active, [aria-pressed="true"]) {
+      background: rgba(185, 28, 28, 0.36) !important;
+      color: #fecaca !important;
+      border-color: rgba(239, 68, 68, 0.58) !important;
+    }
+
+    html[data-theme="night-vision"] #skyPreviewCloseBtn,
+    html[data-theme="night-vision"] #ggSidebarCloseBtn,
+    html[data-theme="night-vision"] #guideDialog .btn-icon {
+      color: #fca5a5 !important;
+      border-color: rgba(220, 38, 38, 0.48) !important;
+    }
+
+    html[data-theme="night-vision"] #skyHorizonPreviewCard .sky-horizon-sub {
+      color: #f87171 !important;
+    }
+
+    /* Sidebar bottom clearance across desktop, tablet & mobile */
+    @media (min-width: 1024px) {
+      #controlPanel.gg-aurora-sidebar {
+        top: calc(var(--gg-header-height) + 10px) !important;
+        bottom: 14px !important;
+      }
+      #controlPanel.gg-aurora-sidebar .gg-sidebar-body {
+        padding-bottom: 2.5rem !important;
+      }
     }
 
     /* ==========================================================================
@@ -1407,11 +1615,14 @@
         background: #f8fafc !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        padding-bottom: calc(20px + env(safe-area-inset-bottom));
       }
       html.dark #controlPanel.gg-aurora-sidebar .gg-aurora-surface,
       html[data-color-mode="dark"] #controlPanel.gg-aurora-sidebar .gg-aurora-surface {
         background: #0a1220 !important;
+      }
+      html[data-theme="night-vision"] #controlPanel.gg-aurora-sidebar .gg-aurora-surface {
+        background: #120202 !important;
       }
       #controlPanel.gg-aurora-sidebar .gg-sidebar-header {
         position: sticky;
@@ -1434,7 +1645,7 @@
         height: auto !important;
         max-height: none !important;
         overflow: visible !important;
-        padding-bottom: 12px;
+        padding-bottom: calc(36px + env(safe-area-inset-bottom)) !important;
       }
       #controlPanel.gg-aurora-sidebar #ggLabSwitcherSlot {
         flex-shrink: 0 !important;
@@ -2178,15 +2389,15 @@
     <p id="plTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/astronomy.js?v=48"></script>
-  <script defer src="./js/constellations.js?v=48"></script>
-  <script defer src="./js/sky-preview.js?v=48"></script>
-  <script defer src="./js/quiz.js?v=48"></script>
-  <script defer src="./js/glossary.js?v=48"></script>
-  <script defer src="./js/viewport.js?v=48"></script>
+  <script defer src="./js/astronomy.js?v=49"></script>
+  <script defer src="./js/constellations.js?v=49"></script>
+  <script defer src="./js/sky-preview.js?v=49"></script>
+  <script defer src="./js/quiz.js?v=49"></script>
+  <script defer src="./js/glossary.js?v=49"></script>
+  <script defer src="./js/viewport.js?v=49"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/math-render.js?v=48"></script>
-  <script defer src="./js/app.js?v=48"></script>
+  <script defer src="./js/math-render.js?v=49"></script>
+  <script defer src="./js/app.js?v=49"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
@@ -2214,7 +2425,35 @@
       defaultOpenDesktop: true
     });
 
-    document.getElementById('ggColorModeBtn')?.addEventListener('click', toggleColorMode);
+    function handleColorModeToggle() {
+      const root = document.documentElement;
+      const setMode = (mode) => {
+        const next = mode === 'light' ? 'light' : 'dark';
+        root.setAttribute('data-color-mode', next);
+        root.classList.toggle('dark', next === 'dark');
+        document.body?.classList.toggle('dark', next === 'dark');
+        try {
+          localStorage.setItem('theme', next);
+          localStorage.setItem('gg_color_mode', next);
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      };
+      if (root.getAttribute('data-theme') === 'night-vision') {
+        const nvBtn = document.getElementById('nightVisionBtn');
+        if (nvBtn && nvBtn.getAttribute('aria-pressed') === 'true') {
+          nvBtn.click();
+        } else {
+          root.removeAttribute('data-theme');
+        }
+        setMode('light');
+        return;
+      }
+      const currentlyLight = root.getAttribute('data-color-mode') === 'light' && !root.classList.contains('dark');
+      setMode(currentlyLight ? 'dark' : 'light');
+    }
+    document.getElementById('ggColorModeBtn')?.addEventListener('click', handleColorModeToggle);
 
     document.getElementById('controlPanel')?.addEventListener('transitionend', (e) => {
       if (e.target !== e.currentTarget) return;

@@ -596,10 +596,19 @@
     }
 
     // 4. Curved stereographic Altitude reference arcs (15°, 30°, 60°)
+    const placedBoxes = [];
+    const overlapsPlaced = (box, gap = 2) => placedBoxes.some((b) => !(
+      box.x1 + gap < b.x0 ||
+      box.x0 - gap > b.x1 ||
+      box.y1 + gap < b.y0 ||
+      box.y0 - gap > b.y1
+    ));
+
     ctx.save();
     ctx.setLineDash([3, 4]);
     ctx.lineWidth = 0.85;
     ctx.strokeStyle = isNv ? 'rgba(220, 38, 38, 0.22)' : (lighting.phase === 'day' ? 'rgba(15, 23, 42, 0.16)' : 'rgba(148, 163, 184, 0.18)');
+    const tickFont = '500 8.5px Sarabun, sans-serif';
     for (const altTick of [15, 30, 60]) {
       const arc = traceHorizonCurve(ctx, cam, viewAzDeg, w, h, altTick);
       if (arc.length < 2) continue;
@@ -607,20 +616,27 @@
       ctx.moveTo(arc[0].sx, arc[0].sy);
       for (let i = 1; i < arc.length; i += 1) ctx.lineTo(arc[i].sx, arc[i].sy);
       ctx.stroke();
-      const lblPt = arc.find((p) => p.sx >= 14 && p.sx <= w - 24 && p.sy >= 10 && p.sy <= h - 18);
+      const lblPt = arc.find((p) => p.sx >= 14 && p.sx <= w - 24 && p.sy >= 12 && p.sy <= h - 24);
       if (lblPt) {
-        drawCleanHaloText(
-          ctx, `${altTick}°`, 14, lblPt.sy - 5,
-          isNv ? 'rgba(248, 113, 113, 0.65)' : (lighting.phase === 'day' ? 'rgba(15, 23, 42, 0.55)' : 'rgba(148, 163, 184, 0.65)'),
-          '500 8.5px Sarabun, sans-serif', 'left', isNv, lighting.phase !== 'day'
-        );
+        const tickTxt = `${altTick}°`;
+        ctx.font = tickFont;
+        const tw = ctx.measureText(tickTxt).width + 6;
+        const ty = clamp(lblPt.sy - 5, 12, h - 24);
+        const tickBox = { x0: 11, x1: 14 + tw, y0: ty - 8, y1: ty + 8 };
+        if (!overlapsPlaced(tickBox, 2)) {
+          placedBoxes.push(tickBox);
+          drawCleanHaloText(
+            ctx, tickTxt, 14, ty,
+            isNv ? 'rgba(248, 113, 113, 0.65)' : (lighting.phase === 'day' ? 'rgba(15, 23, 42, 0.55)' : 'rgba(148, 163, 184, 0.65)'),
+            tickFont, 'left', isNv, lighting.phase !== 'day'
+          );
+        }
       }
     }
     ctx.restore();
 
     // 5. Authentic Conformal Constellation Stick Figures + Stars + Priority-Sorted Halo Labels
     let visCount = 0;
-    const placedBoxes = [];
     const starVis = isNv ? Math.max(0.75, lighting.starAlpha) : lighting.starAlpha;
 
     if (starVis > 0.05) {
@@ -691,19 +707,20 @@
         });
       }
 
+      const conLabelFont = '600 9.5px Sarabun, Kanit, "Noto Sans Thai", "Leelawadee UI", sans-serif';
+      ctx.font = conLabelFont;
       for (const lc of labelCandidates) {
-        const bw = lc.txt.length * 5.6 + 8;
-        const bh = 14;
+        const bw = ctx.measureText(lc.txt).width + 10;
+        const bh = 16;
         const px = clamp(lc.lx, bw / 2 + 4, w - bw / 2 - 4);
-        const py = clamp(lc.ly, 15, h - 22);
+        const py = clamp(lc.ly, 15, h - 24);
         const box = { x0: px - bw / 2, x1: px + bw / 2, y0: py - bh / 2, y1: py + bh / 2 };
-        const overlaps = placedBoxes.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
-        if (!overlaps) {
+        if (!overlapsPlaced(box, 2)) {
           placedBoxes.push(box);
           drawCleanHaloText(
             ctx, lc.txt, px, py,
             isNv ? '#fca5a5' : (lc.isGold ? '#fde047' : '#bae6fd'),
-            '600 9.5px "IBM Plex Sans Thai", Sarabun, sans-serif',
+            conLabelFont,
             'center', isNv, true
           );
         }
@@ -740,21 +757,29 @@
       ctx.restore();
     }
 
-    // 7. Dynamic Compass Markers along stereographic horizon
+    // 7. Dynamic Compass Markers along stereographic horizon (cardinals prioritized, zero overlap)
     const dirs = [
-      [0, 'N'], [45, 'NE'], [90, 'E'], [135, 'SE'],
-      [180, 'S'], [225, 'SW'], [270, 'W'], [315, 'NW']
+      [0, 'N'], [90, 'E'], [180, 'S'], [270, 'W'],
+      [45, 'NE'], [135, 'SE'], [225, 'SW'], [315, 'NW']
     ];
+    const placedCompass = [];
     for (const [az, lbl] of dirs) {
       const d = wrap180(az - viewAzDeg);
       if (Math.abs(d) > 88) continue;
       const ar = az * DEG_TO_RAD;
       const p = projectVecStereographic({ x: Math.cos(ar), y: -Math.sin(ar), z: 0 }, cam, w, h);
-      if (!p.inFront || p.sx < 10 || p.sx > w - 10) continue;
+      if (!p.inFront || p.sx < 12 || p.sx > w - 12) continue;
+      const cFont = `${lbl.length === 1 ? '700' : '500'} 10px Sarabun, sans-serif`;
+      ctx.font = cFont;
+      const cw = ctx.measureText(lbl).width + 6;
+      const box = { x0: p.sx - cw / 2, x1: p.sx + cw / 2 };
+      const collides = placedCompass.some((b) => !(box.x1 + 6 < b.x0 || box.x0 - 6 > b.x1));
+      if (collides) continue;
+      placedCompass.push(box);
       drawCleanHaloText(
         ctx, lbl, p.sx, h - 9,
         isNv ? '#fca5a5' : (lbl.length === 1 ? '#6ee7b7' : '#94a3b8'),
-        `${lbl.length === 1 ? '700' : '500'} 10px Sarabun, sans-serif`,
+        cFont,
         'center', isNv, true
       );
     }

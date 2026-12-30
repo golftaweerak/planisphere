@@ -342,12 +342,40 @@
     }
 
     // Theme, Grid & Dimmer
+    function readPreferredColorMode() {
+      try {
+        const urlTheme = new URLSearchParams(window.location.search).get('theme');
+        if (urlTheme === 'light' || urlTheme === 'dark') {
+          return urlTheme;
+        }
+        for (const key of ['theme', 'gg_color_mode', 'color-theme']) {
+          const val = window.localStorage.getItem(key);
+          if (val === 'light' || val === 'dark') {
+            return val;
+          }
+        }
+      } catch (_) {
+        // Ignore storage errors
+      }
+      return els.root.dataset.colorMode === 'light' ? 'light' : 'dark';
+    }
+
+    function applyColorModeAttributes(mode) {
+      const next = mode === 'light' ? 'light' : 'dark';
+      els.root.dataset.colorMode = next;
+      els.root.classList.toggle('dark', next === 'dark');
+      if (document.body) {
+        document.body.classList.toggle('dark', next === 'dark');
+      }
+    }
+
     function applyNightVision(enabled) {
       state.nightVision = Boolean(enabled);
       if (state.nightVision) {
         els.root.dataset.theme = 'night-vision';
       } else {
         delete els.root.dataset.theme;
+        applyColorModeAttributes(readPreferredColorMode());
       }
       els.nightVisionBtn.setAttribute('aria-pressed', String(state.nightVision));
       if (els.fieldNightVisionBtn) {
