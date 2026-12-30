@@ -2043,7 +2043,7 @@
     syncStageLoadingState(scheduleSecondaryPreload);
 
     // Round B: sim-bridge.js dynamic import (planisphere app.js is a classic IIFE)
-    import('../share/sim-bridge.js?v=11').then((sb) => {
+    import('../share/sim-bridge.js?v=12').then((sb) => {
       const parsed = sb.parseSimBridgeParams(window.location.search || '', {
         validModes: ['controls', 'constellations', 'quiz', 'field'],
         fields: [
