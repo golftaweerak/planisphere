@@ -465,8 +465,8 @@
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
-    ctx.lineWidth = 3.0;
-    ctx.strokeStyle = isNv ? '#0a0000e6' : (isNight ? '#060b19d9' : '#f8fafcd9');
+    ctx.lineWidth = isNv ? 2.6 : (isNight ? 2.8 : 1.8);
+    ctx.strokeStyle = isNv ? '#0a0000e6' : (isNight ? '#060b19d9' : 'rgba(248, 250, 252, 0.78)');
     ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
@@ -539,7 +539,10 @@
           tzOffsetHours: tzHours,
           useLongitudeCompensation: params.useLongitudeCompensation !== false
         }) : 22);
-    const isNv = Boolean(params.nightVision);
+    const isNv = Boolean(
+      params.nightVision
+      || (typeof document !== 'undefined' && document.documentElement?.getAttribute('data-theme') === 'night-vision')
+    );
     const cam = makeStereographicCamera(viewAzDeg, lookAltDeg, w, h);
     const lighting = computeSkyLightingAtHour(doy, hourDec, latDeg, lonDeg, tzHours);
 
@@ -719,9 +722,9 @@
           placedBoxes.push(box);
           drawCleanHaloText(
             ctx, lc.txt, px, py,
-            isNv ? '#fca5a5' : (lc.isGold ? '#fde047' : '#bae6fd'),
+            isNv ? '#fca5a5' : (lighting.phase === 'day' ? '#0f172a' : (lc.isGold ? '#fde047' : '#bae6fd')),
             conLabelFont,
-            'center', isNv, true
+            'center', isNv, lighting.phase !== 'day'
           );
         }
       }
@@ -778,9 +781,9 @@
       placedCompass.push(box);
       drawCleanHaloText(
         ctx, lbl, p.sx, h - 9,
-        isNv ? '#fca5a5' : (lbl.length === 1 ? '#6ee7b7' : '#94a3b8'),
+        isNv ? '#fca5a5' : (lighting.phase === 'day' ? (lbl.length === 1 ? '#0f172a' : '#334155') : (lbl.length === 1 ? '#6ee7b7' : '#cbd5e1')),
         cFont,
-        'center', isNv, true
+        'center', isNv, lighting.phase !== 'day'
       );
     }
 
