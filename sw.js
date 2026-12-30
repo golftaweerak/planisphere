@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planisphere-';
-const CACHE_NAME = `${CACHE_PREFIX}v58`;
+const CACHE_NAME = `${CACHE_PREFIX}v59`;
 
 const PRECACHE_URLS = [
   './',
@@ -31,7 +31,21 @@ const PRECACHE_URLS = [
   './share/realworld/physics-solvers.js',
   './share/sim-bridge.js',
   './share/sims-catalog.js',
-  './share/sim-gamification.js'
+  './share/sim-gamification.js',
+  './share/fonts/kanit-500-thai.woff2',
+  './share/fonts/kanit-500-latin.woff2',
+  './share/fonts/kanit-600-thai.woff2',
+  './share/fonts/kanit-600-latin.woff2',
+  './share/fonts/kanit-700-thai.woff2',
+  './share/fonts/kanit-700-latin.woff2',
+  './share/fonts/sarabun-400-thai.woff2',
+  './share/fonts/sarabun-400-latin.woff2',
+  './share/fonts/sarabun-500-thai.woff2',
+  './share/fonts/sarabun-500-latin.woff2',
+  './share/fonts/sarabun-600-thai.woff2',
+  './share/fonts/sarabun-600-latin.woff2',
+  './share/fonts/sarabun-700-thai.woff2',
+  './share/fonts/sarabun-700-latin.woff2',
 ];
 
 function isCodeAsset(pathname) {
