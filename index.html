@@ -15,8 +15,8 @@
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="./styles/tokens.css?v=46">
-  <link rel="stylesheet" href="./styles/main.css?v=46">
+  <link rel="stylesheet" href="./styles/tokens.css?v=47">
+  <link rel="stylesheet" href="./styles/main.css?v=47">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 
   <style>
@@ -191,6 +191,27 @@
       min-width: 34px;
       min-height: 34px;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gg-text-main, #f1f5f9);
+    }
+
+    #ggSidebarCloseBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gg-text-main, #f1f5f9);
+    }
+
+    html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) #skyPreviewCloseBtn,
+    html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) #ggSidebarCloseBtn {
+      color: #0f172a;
+    }
+
+    html[data-theme="night-vision"] #skyPreviewCloseBtn,
+    html[data-theme="night-vision"] #ggSidebarCloseBtn {
+      color: #fca5a5;
     }
 
     #skyHorizonPreviewCanvas {
@@ -1713,7 +1734,7 @@
             <span id="skyPreviewHeading">ท้องฟ้าจริงเหนือขอบฟ้า</span>
             <span id="skyPreviewDirLabel" class="sky-horizon-sub">ทิศเหนือ (N)</span>
           </div>
-          <button type="button" id="skyPreviewCloseBtn" class="gg-icon-btn" aria-label="ปิดพรีวิวท้องฟ้า">✕</button>
+          <button type="button" id="skyPreviewCloseBtn" class="gg-icon-btn" aria-label="ปิดพรีวิวท้องฟ้า"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
         <canvas id="skyHorizonPreviewCanvas" aria-label="ภาพจำลองท้องฟ้าเหนือขอบฟ้าเทียบแผ่นแผนที่ดาว"></canvas>
       </aside>
@@ -1730,7 +1751,7 @@
             <span>แผงควบคุมแผนที่ดาว</span>
           </h2>
           <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" style="width:34px;height:34px;"
-            aria-label="พับเก็บเมนู">✕</button>
+            aria-label="พับเก็บเมนู"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
 
         <div class="gg-sidebar-body">
@@ -2157,15 +2178,15 @@
     <p id="plTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/astronomy.js?v=46"></script>
-  <script defer src="./js/constellations.js?v=46"></script>
-  <script defer src="./js/sky-preview.js?v=46"></script>
-  <script defer src="./js/quiz.js?v=46"></script>
-  <script defer src="./js/glossary.js?v=46"></script>
-  <script defer src="./js/viewport.js?v=46"></script>
+  <script defer src="./js/astronomy.js?v=47"></script>
+  <script defer src="./js/constellations.js?v=47"></script>
+  <script defer src="./js/sky-preview.js?v=47"></script>
+  <script defer src="./js/quiz.js?v=47"></script>
+  <script defer src="./js/glossary.js?v=47"></script>
+  <script defer src="./js/viewport.js?v=47"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/math-render.js?v=46"></script>
-  <script defer src="./js/app.js?v=46"></script>
+  <script defer src="./js/math-render.js?v=47"></script>
+  <script defer src="./js/app.js?v=47"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

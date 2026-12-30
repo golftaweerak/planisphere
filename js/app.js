@@ -2000,6 +2000,12 @@
         activateTab(targetTabBtn);
       }
     }
+    document.fonts?.ready?.then(() => {
+      syncTargetAngle(false);
+    }).catch(() => {});
+    window.addEventListener('gg-fonts-ready', () => {
+      syncTargetAngle(false);
+    }, { once: true });
     syncStageLoadingState(scheduleSecondaryPreload);
   }
 
