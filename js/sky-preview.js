@@ -460,13 +460,22 @@
 
   function drawCleanHaloText(ctx, text, x, y, color, font, align = 'center', isNv = false, isNight = true) {
     ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
     ctx.font = font;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
+    if (!isNv && !isNight) {
+      // Single-pass crisp fill on bright daytime sky (zero ghosted double-stroke)
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+      return;
+    }
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
-    ctx.lineWidth = isNv ? 2.6 : (isNight ? 2.8 : 1.8);
-    ctx.strokeStyle = isNv ? '#0a0000e6' : (isNight ? '#060b19d9' : 'rgba(248, 250, 252, 0.78)');
+    ctx.lineWidth = isNv ? 2.6 : 2.8;
+    ctx.strokeStyle = isNv ? '#0a0000e6' : '#060b19d9';
     ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
@@ -622,7 +631,9 @@
       const lblPt = arc.find((p) => p.sx >= 14 && p.sx <= w - 24 && p.sy >= 12 && p.sy <= h - 24);
       if (lblPt) {
         const tickTxt = `${altTick}°`;
-        ctx.font = tickFont;
+        const isDaySky = !isNv && lighting.phase === 'day';
+        const tFont = isDaySky ? '600 9px Sarabun, sans-serif' : tickFont;
+        ctx.font = tFont;
         const tw = ctx.measureText(tickTxt).width + 6;
         const ty = clamp(lblPt.sy - 5, 12, h - 24);
         const tickBox = { x0: 11, x1: 14 + tw, y0: ty - 8, y1: ty + 8 };
@@ -630,8 +641,8 @@
           placedBoxes.push(tickBox);
           drawCleanHaloText(
             ctx, tickTxt, 14, ty,
-            isNv ? 'rgba(248, 113, 113, 0.65)' : (lighting.phase === 'day' ? 'rgba(15, 23, 42, 0.55)' : 'rgba(148, 163, 184, 0.65)'),
-            tickFont, 'left', isNv, lighting.phase !== 'day'
+            isNv ? 'rgba(248, 113, 113, 0.78)' : (isDaySky ? '#1e293b' : 'rgba(148, 163, 184, 0.75)'),
+            tFont, 'left', isNv, lighting.phase !== 'day'
           );
         }
       }

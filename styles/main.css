@@ -1639,11 +1639,11 @@ html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .stage
 }
 #ggLabSwitcherSlot {
   position: static !important;
-  margin-top: 0 !important;
-  flex-shrink: 0;
-  max-height: 26%;
-  overflow-y: auto;
+  margin-top: 14px !important;
+  padding-top: 12px;
+  padding-bottom: 12px;
   border-top: 1px solid var(--gg-glass-border);
+  background: transparent;
 }
 
 .app-toast {
