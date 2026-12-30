@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planisphere-';
-const CACHE_NAME = `${CACHE_PREFIX}v56`;
+const CACHE_NAME = `${CACHE_PREFIX}v57`;
 
 const PRECACHE_URLS = [
   './',
@@ -27,6 +27,9 @@ const PRECACHE_URLS = [
   './assets/icon.svg',
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
+  './share/canvas-labels.js',
+  './share/realworld/physics-solvers.js',
+  './share/sim-bridge.js',
   './share/sims-catalog.js',
   './share/sim-gamification.js'
 ];

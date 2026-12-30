@@ -15,8 +15,8 @@
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="./styles/tokens.css?v=56">
-  <link rel="stylesheet" href="./styles/main.css?v=56">
+  <link rel="stylesheet" href="./styles/tokens.css?v=57">
+  <link rel="stylesheet" href="./styles/main.css?v=57">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=11">
 
   <style>
@@ -1791,6 +1791,7 @@
 </head>
 
 <body>
+  <a id="plEmbedOpenFullBtn" class="gg-embed-open-full" href="./" target="_blank" rel="noopener noreferrer" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg><span>เปิดเต็มจอ</span></a>
   <a href="#planisphereViewport" class="gg-skip-link">ข้ามไปยังแผนที่ดาว</a>
   <!-- Red-only luminance color matrix for Night Vision mode -->
   <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;">
@@ -2428,7 +2429,8 @@
             </section>
           </div>
 
-          <div id="ggLabSwitcherSlot" class="gg-lab-switcher-slot"></div>
+          <button type="button" id="plCopyQuizLinkBtn" class="gg-copy-quiz-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg><span>คัดลอกลิงก์ฝังข้อสอบ</span></button>
+        <div id="ggLabSwitcherSlot" class="gg-lab-switcher-slot"></div>
         </div>
       </div>
     </aside>
@@ -2509,15 +2511,15 @@
     <p id="plTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/astronomy.js?v=56"></script>
-  <script defer src="./js/constellations.js?v=56"></script>
-  <script defer src="./js/sky-preview.js?v=56"></script>
-  <script defer src="./js/quiz.js?v=56"></script>
-  <script defer src="./js/glossary.js?v=56"></script>
-  <script defer src="./js/viewport.js?v=56"></script>
+  <script defer src="./js/astronomy.js?v=57"></script>
+  <script defer src="./js/constellations.js?v=57"></script>
+  <script defer src="./js/sky-preview.js?v=57"></script>
+  <script defer src="./js/quiz.js?v=57"></script>
+  <script defer src="./js/glossary.js?v=57"></script>
+  <script defer src="./js/viewport.js?v=57"></script>
   <script defer src="./share/tooltip.js?v=11"></script>
-  <script defer src="./js/math-render.js?v=56"></script>
-  <script defer src="./js/app.js?v=56"></script>
+  <script defer src="./js/math-render.js?v=57"></script>
+  <script defer src="./js/app.js?v=57"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=11';

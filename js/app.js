@@ -2041,6 +2041,58 @@
       syncTargetAngle(false);
     }, { once: true });
     syncStageLoadingState(scheduleSecondaryPreload);
+
+    // Round B: sim-bridge.js dynamic import (planisphere app.js is a classic IIFE)
+    import('../share/sim-bridge.js?v=11').then((sb) => {
+      const parsed = sb.parseSimBridgeParams(window.location.search || '', {
+        validModes: ['controls', 'constellations', 'quiz', 'field'],
+        fields: [
+          { key: 'month', stateKey: 'month', type: 'number', min: 1, max: 12 },
+          { key: 'day', stateKey: 'day', type: 'number', min: 1, max: 31 },
+          { key: 'hour', stateKey: 'hour', type: 'number', min: 0, max: 24 },
+          { key: 'lat', stateKey: 'lat', type: 'number', min: -90, max: 90 },
+          { key: 'sky', stateKey: 'sky', type: 'bool' },
+          { key: 'dir', stateKey: 'dir', type: 'enum', allowed: ['N', 'E', 'S', 'W'] }
+        ]
+      });
+      if (parsed.isEmbed) document.documentElement.classList.add('gg-embed-mode');
+      const openBtn = document.getElementById('plEmbedOpenFullBtn');
+      if (openBtn) {
+        const isEmb = document.documentElement.classList.contains('gg-embed-mode');
+        openBtn.hidden = !isEmb;
+        if (isEmb) openBtn.href = sb.stripEmbedParam(window.location.href);
+      }
+      if (parsed.patch.sky === true && typeof setSkyPreviewOpen === 'function') {
+        setSkyPreviewOpen(true);
+      }
+      const copyBtn = document.getElementById('plCopyQuizLinkBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+          const url = sb.buildQuizEmbedUrl(window.location.href, {
+            lat: 15,
+            sky: skyPreviewOpen ? 1 : 0
+          });
+          const ok = await sb.copyTextToClipboard(url);
+          const span = copyBtn.querySelector('span');
+          const prev = span ? span.textContent : '';
+          if (span) span.textContent = ok ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกไม่สำเร็จ';
+          window.setTimeout(() => {
+            if (span) span.textContent = prev || 'คัดลอกลิงก์ฝังข้อสอบ';
+          }, 1800);
+        });
+      }
+      const bridge = sb.initBridgeMessenger({
+        labSlug: 'planisphere',
+        onTheme({ colorMode }) {
+          if (colorMode === 'light' || colorMode === 'dark') {
+            document.documentElement.setAttribute('data-color-mode', colorMode);
+            document.documentElement.classList.toggle('dark', colorMode === 'dark');
+            syncTargetAngle(false);
+          }
+        }
+      });
+      bridge.notifyReady('planisphere');
+    }).catch(() => {});
   }
 
   document.addEventListener('DOMContentLoaded', init);
