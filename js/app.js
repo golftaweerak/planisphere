@@ -370,20 +370,26 @@
     }
 
     function applyNightVision(enabled) {
-      state.nightVision = Boolean(enabled);
-      if (state.nightVision) {
-        els.root.dataset.theme = 'night-vision';
-      } else {
-        delete els.root.dataset.theme;
-        applyColorModeAttributes(readPreferredColorMode());
+      els.root.classList.add('gg-theme-switching');
+      try {
+        state.nightVision = Boolean(enabled);
+        if (state.nightVision) {
+          els.root.dataset.theme = 'night-vision';
+        } else {
+          delete els.root.dataset.theme;
+          applyColorModeAttributes(readPreferredColorMode());
+        }
+        els.nightVisionBtn.setAttribute('aria-pressed', String(state.nightVision));
+        if (els.fieldNightVisionBtn) {
+          els.fieldNightVisionBtn.setAttribute('aria-pressed', String(state.nightVision));
+          els.fieldNightVisionBtn.textContent = state.nightVision ? 'เปิดอยู่' : 'ปิดอยู่';
+        }
+        writeStorage(NIGHT_VISION_KEY, state.nightVision);
+        if (typeof renderSkyPreviewIfOpen === 'function') renderSkyPreviewIfOpen();
+      } finally {
+        void els.root.offsetHeight;
+        requestAnimationFrame(() => requestAnimationFrame(() => els.root.classList.remove('gg-theme-switching')));
       }
-      els.nightVisionBtn.setAttribute('aria-pressed', String(state.nightVision));
-      if (els.fieldNightVisionBtn) {
-        els.fieldNightVisionBtn.setAttribute('aria-pressed', String(state.nightVision));
-        els.fieldNightVisionBtn.textContent = state.nightVision ? 'เปิดอยู่' : 'ปิดอยู่';
-      }
-      writeStorage(NIGHT_VISION_KEY, state.nightVision);
-      if (typeof renderSkyPreviewIfOpen === 'function') renderSkyPreviewIfOpen();
     }
 
     function applyGridVisibility(visible) {
