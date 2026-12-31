@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planisphere-';
-const CACHE_NAME = `${CACHE_PREFIX}v60`;
+const CACHE_NAME = `${CACHE_PREFIX}v61`;
 
 const PRECACHE_URLS = [
   './',
