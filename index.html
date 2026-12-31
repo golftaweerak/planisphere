@@ -15,8 +15,8 @@
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="preload" as="image" href="./assets/star-map-1.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" as="image" href="./assets/star-map-b-1.webp" type="image/webp" fetchpriority="high">
-  <link rel="stylesheet" href="./styles/tokens.css?v=61">
-  <link rel="stylesheet" href="./styles/main.css?v=61">
+  <link rel="stylesheet" href="./styles/tokens.css?v=62">
+  <link rel="stylesheet" href="./styles/main.css?v=62">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
 
   <style>
@@ -1609,15 +1609,13 @@
         border-radius: 1.25rem 1.25rem 0 0 !important;
         max-height: 48dvh !important;
         height: auto !important;
-        display: block !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        overscroll-behavior: contain;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
         border-bottom: 0 !important;
         background: #f8fafc !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-        padding-bottom: calc(20px + env(safe-area-inset-bottom));
       }
       html.dark #controlPanel.gg-aurora-sidebar .gg-aurora-surface,
       html[data-color-mode="dark"] #controlPanel.gg-aurora-sidebar .gg-aurora-surface {
@@ -1627,10 +1625,13 @@
         background: #120202 !important;
       }
       #controlPanel.gg-aurora-sidebar .gg-sidebar-header {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        background: inherit;
+        position: relative !important;
+        top: auto !important;
+        z-index: 2 !important;
+        flex-shrink: 0 !important;
+        background: transparent !important;
+        touch-action: none;
+        cursor: grab;
       }
       #controlPanel.gg-aurora-sidebar .gg-aurora-surface::before {
         content: '';
@@ -1641,13 +1642,18 @@
         border-radius: 9999px;
         background: rgba(148, 163, 184, 0.58);
         flex-shrink: 0;
+        position: relative;
+        z-index: 2;
       }
       #controlPanel.gg-aurora-sidebar .gg-sidebar-body {
         display: block !important;
-        height: auto !important;
-        max-height: none !important;
-        overflow: visible !important;
-        padding-bottom: calc(36px + env(safe-area-inset-bottom)) !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: calc(48dvh - 52px) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        overscroll-behavior: contain;
+        padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important;
       }
       #controlPanel.gg-aurora-sidebar #ggLabSwitcherSlot {
         flex-shrink: 0 !important;
@@ -2511,18 +2517,19 @@
     <p id="plTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/astronomy.js?v=61"></script>
-  <script defer src="./js/constellations.js?v=61"></script>
-  <script defer src="./js/sky-preview.js?v=61"></script>
-  <script defer src="./js/quiz.js?v=61"></script>
-  <script defer src="./js/glossary.js?v=61"></script>
-  <script defer src="./js/viewport.js?v=61"></script>
+  <script defer src="./js/astronomy.js?v=62"></script>
+  <script defer src="./js/constellations.js?v=62"></script>
+  <script defer src="./js/sky-preview.js?v=62"></script>
+  <script defer src="./js/quiz.js?v=62"></script>
+  <script defer src="./js/glossary.js?v=62"></script>
+  <script defer src="./js/viewport.js?v=62"></script>
   <script defer src="./share/tooltip.js?v=13"></script>
-  <script defer src="./js/math-render.js?v=61"></script>
-  <script defer src="./js/app.js?v=61"></script>
+  <script defer src="./js/math-render.js?v=62"></script>
+  <script defer src="./js/app.js?v=62"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
+    import { renderOfflineTexToHtml, renderOfflineMixedHtml } from './share/math-core.js?v=13';
     import {
       registerLabMissions,
       recordMissionComplete,
@@ -2531,6 +2538,9 @@
       isMissionAssisted,
       bindSimInteractListeners
     } from './share/sim-gamification.js?v=13';
+
+    window.GGieMathCore = { renderOfflineTexToHtml, renderOfflineMixedHtml };
+    window.PlanisphereMath?.renderStaticMath?.(document);
 
     window.GGieSimGamification = {
       recordMissionComplete,

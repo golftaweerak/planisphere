@@ -442,13 +442,22 @@ test('v22: sky-preview conformal projection, Polaris at 15N North, uncrossed Tau
 
   // Hygiene checks
   const sw = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('v61') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
+  assert.ok(sw.includes('v62') && sw.includes('sky-preview.js') && sw.includes('glossary.js'));
+  assert.ok(sw.includes('share/math-core.js'), 'planisphere sw.js must precache share/math-core.js');
+  assert.ok(sw.includes('Response.error()'), 'planisphere sw.js must include Response.error() fallback');
+  assert.ok(sw.includes('DEFERRED_IMAGE_URLS') && sw.includes('milkyway-gaia.jpg'), 'planisphere sw.js must defer heavy images');
+  const precacheBlock = sw.match(/const\s+PRECACHE_URLS\s*=\s*\[[\s\S]*?\];/);
+  assert.ok(precacheBlock && !precacheBlock[0].includes('star-map-1.webp'), 'star-map-1.webp must not block install PRECACHE_URLS');
   const spSrc = fs.readFileSync(path.join(rootDir, 'js/sky-preview.js'), 'utf8');
   const spCode = spSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   assert.equal(/\.roundRect\s*\(/.test(spCode), false, 'sky-preview.js must have zero roundRect pills');
+  assert.equal(/createRadialGradient\(p\.sx,\s*p\.sy,\s*2,\s*p\.sx,\s*p\.sy,\s*46\)/.test(spCode), false, 'sky-preview.js must not use 46px blurry circle Milky Way');
   assert.equal(/\p{Extended_Pictographic}/gu.test(spSrc), false, 'sky-preview.js must have zero emojis');
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=61'));
+  assert.ok(html.includes('skyHorizonPreviewCanvas') && html.includes('sky-preview.js?v=62'));
+  assert.ok(typeof skyPreview.eqToGalacticLB === 'function' && typeof skyPreview.unprojectStereographic === 'function');
+  const galCenter = skyPreview.eqToGalacticLB(17.7611, -29.0078);
+  assert.ok(Math.abs(galCenter.bDeg) < 2.0, `Expected Sgr A* near galactic equator, got b=${galCenter.bDeg}`);
 });
 
 test('v23: Auriga and Andromeda exist in SKY_CONSTELLATIONS and are above horizon Dec 26 20:40 N', () => {

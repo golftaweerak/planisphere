@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planisphere-';
-const CACHE_NAME = `${CACHE_PREFIX}v61`;
+const CACHE_NAME = `${CACHE_PREFIX}v62`;
 
 const PRECACHE_URLS = [
   './',
@@ -16,18 +16,11 @@ const PRECACHE_URLS = [
   './share/tooltip.js',
   './js/math-render.js',
   './js/app.js',
-  './assets/star-map-1.webp',
-  './assets/star-map-b-1.webp',
-  './assets/scale-1.webp',
-  './assets/star-map-2.webp',
-  './assets/star-map-b-2.webp',
-  './assets/scale-2.webp',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
   './assets/icon.svg',
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
   './share/canvas-labels.js',
+  './share/math-core.js',
   './share/realworld/physics-solvers.js',
   './share/sim-bridge.js',
   './share/sims-catalog.js',
@@ -46,6 +39,19 @@ const PRECACHE_URLS = [
   './share/fonts/sarabun-600-latin.woff2',
   './share/fonts/sarabun-700-thai.woff2',
   './share/fonts/sarabun-700-latin.woff2',
+];
+
+// Non-blocking deferred warm-cache for heavy constellation wheel & Milky Way textures (OfflineFirstLoad < 2000ms)
+const DEFERRED_IMAGE_URLS = [
+  './assets/star-map-1.webp',
+  './assets/star-map-b-1.webp',
+  './assets/scale-1.webp',
+  './assets/star-map-2.webp',
+  './assets/star-map-b-2.webp',
+  './assets/scale-2.webp',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/milkyway-gaia.jpg',
 ];
 
 function isCodeAsset(pathname) {
@@ -89,6 +95,19 @@ self.addEventListener('activate', (event) => {
         )
       )
       .then(() => self.clients.claim())
+      .then(() => {
+        setTimeout(() => {
+          caches.open(CACHE_NAME).then((cache) => {
+            Promise.allSettled(
+              DEFERRED_IMAGE_URLS.map((u) =>
+                cache.match(u, { ignoreSearch: true }).then((hit) =>
+                  hit ? null : fetch(u).then((res) => (isCacheable(res) ? cache.put(u, res) : null)).catch(() => null)
+                )
+              )
+            );
+          }).catch(() => {});
+        }, 3500);
+      })
   );
 });
 
@@ -115,7 +134,10 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => matchCurrentCache('./index.html', { ignoreSearch: true }))
+        .catch(() =>
+          matchCurrentCache('./index.html', { ignoreSearch: true })
+            .then((cached) => cached || Response.error())
+        )
     );
     return;
   }
@@ -132,7 +154,10 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => matchCurrentCache(request, { ignoreSearch: true }))
+        .catch(() =>
+          matchCurrentCache(request, { ignoreSearch: true })
+            .then((cached) => cached || Response.error())
+        )
     );
     return;
   }
@@ -150,7 +175,7 @@ self.addEventListener('fetch', (event) => {
           );
         }
         return response;
-      });
+      }).catch(() => Response.error());
     })
   );
 });

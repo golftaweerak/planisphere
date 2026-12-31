@@ -13,6 +13,188 @@
   const NGP_DEC = 27.12825 * DEG_TO_RAD;
   const L_NCP = 122.93192 * DEG_TO_RAD;
 
+  // Lazy-loaded Gaia Milky Way equirectangular pixel buffer (zero blocking install precache)
+  let mwGaiaImg = null;
+  let mwGaiaBuf = null; // { data: Uint8ClampedArray, w: number, h: number }
+  let mwOffCanvas = null;
+  let mwImgData = null;
+
+  function ensureMilkyWayGaiaBuffer() {
+    if (mwGaiaBuf) return mwGaiaBuf;
+    if (typeof Image === 'undefined' || typeof document === 'undefined') return null;
+    if (!mwGaiaImg) {
+      mwGaiaImg = new Image();
+      mwGaiaImg.decoding = 'async';
+      mwGaiaImg.onload = () => {
+        try {
+          const bw = 256;
+          const bh = 128;
+          const c = document.createElement('canvas');
+          c.width = bw;
+          c.height = bh;
+          const cctx = c.getContext('2d');
+          if (!cctx) return;
+          cctx.drawImage(mwGaiaImg, 0, 0, bw, bh);
+          const id = cctx.getImageData(0, 0, bw, bh);
+          mwGaiaBuf = { data: id.data, w: bw, h: bh };
+          if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize'));
+        } catch {
+          // fallback star-cloud band remains active
+        }
+      };
+      mwGaiaImg.src = './assets/milkyway-gaia.jpg';
+    }
+    return mwGaiaBuf;
+  }
+
+  /** Converts J2000 Equatorial unit vector (eq) -> Galactic longitude lDeg, latitude bDeg. */
+  function eqToGalacticLB(raHours, decDeg) {
+    const ra = raHours * 15 * DEG_TO_RAD;
+    const dec = decDeg * DEG_TO_RAD;
+    const sinB = Math.sin(NGP_DEC) * Math.sin(dec) + Math.cos(NGP_DEC) * Math.cos(dec) * Math.cos(ra - NGP_RA);
+    const bRad = Math.asin(clamp(sinB, -1, 1));
+    const y = Math.cos(dec) * Math.sin(ra - NGP_RA);
+    const x = Math.cos(NGP_DEC) * Math.sin(dec) - Math.sin(NGP_DEC) * Math.cos(dec) * Math.cos(ra - NGP_RA);
+    const lRad = L_NCP - Math.atan2(y, x);
+    return { lDeg: wrap360(lRad * RAD_TO_DEG), bDeg: bRad * RAD_TO_DEG };
+  }
+
+  /** Inverse conformal stereographic projection: screen (sx, sy) -> Horizontal unit vector (x=N, y=-E, z=Z). */
+  function unprojectStereographic(sx, sy, cam) {
+    const r = (sx - cam.cx) / cam.focal;
+    const u = (cam.cy - sy) / cam.focal;
+    const rho2 = r * r + u * u;
+    const denom = 1 + rho2 * 0.25;
+    const f = (1 - rho2 * 0.25) / denom;
+    const k = 1 / denom;
+    const vx = f * cam.fx + r * k * cam.rx + u * k * cam.ux;
+    const vy = f * cam.fy + r * k * cam.ry + u * k * cam.uy;
+    const vz = f * cam.fz + r * k * cam.rz + u * k * cam.uz;
+    const len = Math.hypot(vx, vy, vz) || 1;
+    return { x: vx / len, y: vy / len, z: vz / len };
+  }
+
+  /** Converts Horizontal unit vector (x=N, y=-E, z=Z) -> J2000 Equatorial (raHours, decDeg). */
+  function horizToEqUnitVec(hv, lstHours, latDeg) {
+    const lat = latDeg * DEG_TO_RAD;
+    const sinLat = Math.sin(lat);
+    const cosLat = Math.cos(lat);
+    const sinDec = clamp(sinLat * hv.z + cosLat * hv.x, -1, 1);
+    const decDeg = Math.asin(sinDec) * RAD_TO_DEG;
+    const sinHa = hv.y;
+    const cosHa = cosLat * hv.z - sinLat * hv.x;
+    const haHours = (Math.atan2(sinHa, cosHa) * RAD_TO_DEG) / 15;
+    const raHours = ((lstHours - haHours) % 24 + 24) % 24;
+    return { raHours, decDeg };
+  }
+
+  function drawMilkyWayLayer(ctx, cam, w, h, lstHours, latDeg, mwAlpha, isNv) {
+    if (mwAlpha <= 0.06) return;
+    const buf = ensureMilkyWayGaiaBuffer();
+    if (buf && typeof document !== 'undefined') {
+      const ow = 144;
+      const oh = 88;
+      if (!mwOffCanvas) {
+        mwOffCanvas = document.createElement('canvas');
+        mwOffCanvas.width = ow;
+        mwOffCanvas.height = oh;
+      }
+      const octx = mwOffCanvas.getContext('2d');
+      if (octx) {
+        if (!mwImgData || mwImgData.width !== ow || mwImgData.height !== oh) {
+          mwImgData = octx.createImageData(ow, oh);
+        }
+        const out = mwImgData.data;
+        const src = buf.data;
+        const sw = buf.w;
+        const sh = buf.h;
+        for (let py = 0; py < oh; py += 1) {
+          const sy = ((py + 0.5) / oh) * h;
+          for (let px = 0; px < ow; px += 1) {
+            const sx = ((px + 0.5) / ow) * w;
+            const o = (py * ow + px) * 4;
+            const hv = unprojectStereographic(sx, sy, cam);
+            if (hv.z < -0.02) {
+              out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = 0;
+              continue;
+            }
+            const eq = horizToEqUnitVec(hv, lstHours, latDeg);
+            const gal = eqToGalacticLB(eq.raHours, eq.decDeg);
+            // Center Gaia map at l=0° (u=0.5), b=+90° (v=0)
+            const u = (((180 - gal.lDeg) / 360) % 1 + 1) % 1;
+            const v = clamp((90 - gal.bDeg) / 180, 0, 1);
+            const gx = Math.min(sw - 1, Math.round(u * (sw - 1)));
+            const gy = Math.min(sh - 1, Math.round(v * (sh - 1)));
+            const si = (gy * sw + gx) * 4;
+            const r0 = src[si];
+            const g0 = src[si + 1];
+            const b0 = src[si + 2];
+            const lum = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+            const bandGain = Math.exp(-(gal.bDeg * gal.bDeg) / (2 * 22 * 22));
+            const alpha = clamp(((lum - 16) / 180) * bandGain * mwAlpha * (isNv ? 0.55 : 0.92), 0, 0.92);
+            if (isNv) {
+              // 100% scotopic red compliance: strictly G=0, B=0
+              out[o] = Math.round(clamp(lum * 0.72, 0, 210));
+              out[o + 1] = 0;
+              out[o + 2] = 0;
+              out[o + 3] = Math.round(alpha * 255);
+            } else {
+              out[o] = Math.round(clamp(r0 * 0.96, 0, 255));
+              out[o + 1] = Math.round(clamp(g0 * 0.98, 0, 255));
+              out[o + 2] = Math.round(clamp(b0 * 1.12, 0, 255));
+              out[o + 3] = Math.round(alpha * 255);
+            }
+          }
+        }
+        octx.putImageData(mwImgData, 0, 0);
+        ctx.save();
+        ctx.globalCompositeOperation = isNv ? 'lighter' : 'screen';
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(mwOffCanvas, 0, 0, w, h);
+        ctx.restore();
+        return;
+      }
+    }
+
+    // Crisp fallback galactic star-cloud ribbon (zero 46px blurry circles, 100% G=0 B=0 in NV)
+    const bandPts = [];
+    for (let lDeg = 0; lDeg <= 360; lDeg += 4) {
+      const l = lDeg * DEG_TO_RAD;
+      const dl = l - L_NCP;
+      const sinDec = Math.cos(NGP_DEC) * Math.sin(dl);
+      const dec = Math.asin(clamp(sinDec, -1, 1));
+      const y = Math.cos(dl);
+      const x = Math.sin(NGP_DEC) * Math.sin(dl);
+      const ra = wrap360((NGP_RA + Math.atan2(y, x)) * RAD_TO_DEG) / 15;
+      const hv = eqToHorizUnitVec(ra, dec * RAD_TO_DEG, lstHours, latDeg);
+      if (hv.altDeg < -2) {
+        bandPts.push(null);
+        continue;
+      }
+      const p = projectVecStereographic(hv, cam, w, h);
+      bandPts.push(p.inFront ? { sx: p.sx, sy: p.sy, lDeg } : null);
+    }
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const strokes = isNv
+      ? [[18, `rgba(120, 0, 0, ${(0.12 * mwAlpha).toFixed(3)})`], [7, `rgba(180, 0, 0, ${(0.14 * mwAlpha).toFixed(3)})`]]
+      : [[20, `rgba(125, 165, 224, ${(0.09 * mwAlpha).toFixed(3)})`], [8, `rgba(218, 224, 248, ${(0.11 * mwAlpha).toFixed(3)})`]];
+    for (const [lw, col] of strokes) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      let started = false;
+      for (const pt of bandPts) {
+        if (!pt) { started = false; continue; }
+        if (!started) { ctx.moveTo(pt.sx, pt.sy); started = true; }
+        else ctx.lineTo(pt.sx, pt.sy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
   }
@@ -563,8 +745,8 @@
     const skyGrad = ctx.createLinearGradient(0, gTopY, 0, gBotY);
     if (isNv) {
       skyGrad.addColorStop(0.0, '#070000');
-      skyGrad.addColorStop(0.65, '#120101');
-      skyGrad.addColorStop(1.0, '#220303');
+      skyGrad.addColorStop(0.65, '#120000');
+      skyGrad.addColorStop(1.0, '#220000');
     } else {
       skyGrad.addColorStop(0.0, rgbCss(lighting.topRgb));
       skyGrad.addColorStop(0.58, rgbCss(lighting.midRgb));
@@ -589,23 +771,8 @@
       ctx.clip();
     }
 
-    // 3. Smooth Milky Way galactic equator band (Night only)
-    if (!isNv && lighting.mwAlpha > 0.08) {
-      for (const [ra, dec] of MILKY_WAY_PTS) {
-        const hv = eqToHorizUnitVec(ra, dec, lstHours, latDeg);
-        if (hv.altDeg < -2) continue;
-        const p = projectVecStereographic(hv, cam, w, h);
-        if (!p.inFront || !p.onScreen) continue;
-        const mg = ctx.createRadialGradient(p.sx, p.sy, 2, p.sx, p.sy, 46);
-        mg.addColorStop(0, `rgba(206, 198, 240, ${(0.10 * lighting.mwAlpha).toFixed(3)})`);
-        mg.addColorStop(0.55, `rgba(130, 162, 224, ${(0.045 * lighting.mwAlpha).toFixed(3)})`);
-        mg.addColorStop(1, 'rgba(10, 18, 40, 0)');
-        ctx.fillStyle = mg;
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, 46, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    // 3. Real Gaia Milky Way galactic band (Night & 100% scotopic red Night-Vision G=0,B=0)
+    drawMilkyWayLayer(ctx, cam, w, h, lstHours, latDeg, isNv ? Math.max(0.75, lighting.mwAlpha) : lighting.mwAlpha, isNv);
 
     // 4. Curved stereographic Altitude reference arcs (15°, 30°, 60°)
     const placedBoxes = [];
@@ -619,7 +786,7 @@
     ctx.save();
     ctx.setLineDash([3, 4]);
     ctx.lineWidth = 0.85;
-    ctx.strokeStyle = isNv ? 'rgba(220, 38, 38, 0.22)' : (lighting.phase === 'day' ? 'rgba(15, 23, 42, 0.16)' : 'rgba(148, 163, 184, 0.18)');
+    ctx.strokeStyle = isNv ? 'rgba(180, 0, 0, 0.30)' : (lighting.phase === 'day' ? 'rgba(15, 23, 42, 0.16)' : 'rgba(148, 163, 184, 0.18)');
     const tickFont = '500 8.5px Sarabun, sans-serif';
     for (const altTick of [15, 30, 60]) {
       const arc = traceHorizonCurve(ctx, cam, viewAzDeg, w, h, altTick);
@@ -641,7 +808,7 @@
           placedBoxes.push(tickBox);
           drawCleanHaloText(
             ctx, tickTxt, 14, ty,
-            isNv ? 'rgba(248, 113, 113, 0.78)' : (isDaySky ? '#1e293b' : 'rgba(148, 163, 184, 0.75)'),
+            isNv ? 'rgba(220, 0, 0, 0.85)' : (isDaySky ? '#1e293b' : 'rgba(148, 163, 184, 0.75)'),
             tFont, 'left', isNv, lighting.phase !== 'day'
           );
         }
@@ -670,7 +837,7 @@
         // Analytically horizon-clipped stick lines (zero spikes to off-screen/below-horizon stars!)
         ctx.save();
         ctx.strokeStyle = isNv
-          ? `rgba(248, 113, 113, ${(0.44 * starVis).toFixed(3)})`
+          ? `rgba(200, 0, 0, ${(0.48 * starVis).toFixed(3)})`
           : `rgba(125, 211, 252, ${(0.40 * starVis).toFixed(3)})`;
         ctx.lineWidth = 1.05;
         for (const [a, b] of con.edges) {
@@ -698,7 +865,7 @@
           ctx.beginPath();
           ctx.arc(st.sx, st.sy, isPolaris ? r + 0.5 : r, 0, Math.PI * 2);
           ctx.fillStyle = isNv
-            ? `rgba(255, 138, 128, ${(0.95 * starVis).toFixed(3)})`
+            ? `rgba(255, 0, 0, ${(0.95 * starVis).toFixed(3)})`
             : (isPolaris ? `rgba(253, 224, 71, ${(0.98 * starVis).toFixed(3)})` : `rgba(248, 250, 252, ${(0.96 * starVis).toFixed(3)})`);
           ctx.fill();
         }
@@ -733,7 +900,7 @@
           placedBoxes.push(box);
           drawCleanHaloText(
             ctx, lc.txt, px, py,
-            isNv ? '#fca5a5' : (lighting.phase === 'day' ? '#0f172a' : (lc.isGold ? '#fde047' : '#bae6fd')),
+            isNv ? '#ff0000' : (lighting.phase === 'day' ? '#0f172a' : (lc.isGold ? '#fde047' : '#bae6fd')),
             conLabelFont,
             'center', isNv, lighting.phase !== 'day'
           );
@@ -757,7 +924,7 @@
       }
       ctx.lineTo(w + 10, h + 10);
       ctx.closePath();
-      ctx.fillStyle = isNv ? '#120202' : (lighting.phase === 'day' ? '#1e293b' : '#060c18');
+      ctx.fillStyle = isNv ? '#140000' : (lighting.phase === 'day' ? '#1e293b' : '#060c18');
       ctx.fill();
 
       ctx.beginPath();
@@ -765,7 +932,7 @@
       for (let i = 1; i < horizonCurve.length; i += 1) {
         ctx.lineTo(horizonCurve[i].sx, horizonCurve[i].sy);
       }
-      ctx.strokeStyle = isNv ? 'rgba(220, 38, 38, 0.45)' : 'rgba(56, 189, 248, 0.42)';
+      ctx.strokeStyle = isNv ? 'rgba(200, 0, 0, 0.55)' : 'rgba(56, 189, 248, 0.42)';
       ctx.lineWidth = 1.0;
       ctx.stroke();
       ctx.restore();
@@ -792,7 +959,7 @@
       placedCompass.push(box);
       drawCleanHaloText(
         ctx, lbl, p.sx, h - 9,
-        isNv ? '#fca5a5' : (lighting.phase === 'day' ? (lbl.length === 1 ? '#0f172a' : '#334155') : (lbl.length === 1 ? '#6ee7b7' : '#cbd5e1')),
+        isNv ? '#ff0000' : (lighting.phase === 'day' ? (lbl.length === 1 ? '#0f172a' : '#334155') : (lbl.length === 1 ? '#6ee7b7' : '#cbd5e1')),
         cFont,
         'center', isNv, lighting.phase !== 'day'
       );
@@ -814,6 +981,9 @@
   const api = {
     SKY_CONSTELLATIONS,
     projectHorizonStar,
+    unprojectStereographic,
+    horizToEqUnitVec,
+    eqToGalacticLB,
     getSolarAltitudeDeg,
     computeSkyLightingAtHour,
     renderLiveSkyHorizon,

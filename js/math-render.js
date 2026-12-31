@@ -151,6 +151,30 @@
       return true;
     }
 
+    if (
+      typeof window !== 'undefined' &&
+      window.GGieMathCore &&
+      typeof window.GGieMathCore.renderOfflineTexToHtml === 'function' &&
+      typeof el.innerHTML === 'string'
+    ) {
+      const normalized = texStr
+        .replace(/\\dfrac\{/g, '\\frac{')
+        .replace(/\\geq\b/g, '\\ge')
+        .replace(/\\leq\b/g, '\\le')
+        .replace(/\\!/g, '');
+      el.innerHTML = window.GGieMathCore.renderOfflineTexToHtml(normalized, displayMode);
+      if (el.dataset) {
+        el.dataset.lastTex = texStr;
+        el.dataset.katexDone = '1';
+        el.dataset.katexDisplay = dispFlag;
+      }
+      if (el.classList) {
+        el.classList.add('has-offline-math');
+        el.classList.toggle('is-latex-display', displayMode);
+      }
+      return true;
+    }
+
     el.textContent = fallbackText;
     if (el.dataset) {
       el.dataset.lastTex = texStr;

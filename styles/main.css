@@ -349,7 +349,7 @@ button:disabled {
 }
 
 [data-theme="night-vision"] .planisphere-stage {
-  filter: url(#nightVisionFilter) brightness(0.88) contrast(1.1);
+  filter: url(#nightVisionFilter) brightness(0.48) contrast(1.12);
   box-shadow:
     0 0 0 1px rgba(220, 38, 38, 0.3),
     0 24px 70px rgba(0, 0, 0, 0.9);
@@ -969,7 +969,7 @@ details.panel-accordion[open] > summary.accordion-summary::after {
 }
 
 [data-theme="night-vision"] input::-webkit-calendar-picker-indicator {
-  filter: url(#nightVisionFilter);
+  filter: url(#nightVisionFilter) brightness(0.54) contrast(1.08);
 }
 
 .text-input:hover {
@@ -2194,4 +2194,46 @@ html.gg-embed-mode #skyHorizonPreviewCard {
   max-width: min(240px, 34vw) !important;
   bottom: 72px !important;
   right: 8px !important;
+}
+
+/* Wave 1 v62: Light-Mode Frosted Glass Floating Cards (WCAG AA >= 4.5:1) */
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) #skyHorizonPreviewCard,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .calibration-card,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .calibration-formula,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .stage-readout-pill,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .quiz-mini-hud,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) #plTermPopover,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .app-toast {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .calibration-formula {
+  color: #0c4a6e !important;
+}
+/* Wave 1 v62 polish: Strict Scotopic Red Night-Vision (zero white thumbs/icons, attenuated wheel glare) */
+html[data-theme="night-vision"] input[type="date"]::-webkit-calendar-picker-indicator,
+html[data-theme="night-vision"] input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: sepia(1) saturate(10000%) hue-rotate(-50deg) brightness(0.58) !important;
+  opacity: 0.9 !important;
+}
+html[data-theme="night-vision"] .switch-thumb,
+html[data-theme="night-vision"] .toggle-thumb,
+html[data-theme="night-vision"] input[type="checkbox"]::after,
+html[data-theme="night-vision"] input[type="checkbox"]:checked::before {
+  background: #cc0000 !important;
+  border-color: #660000 !important;
+}
+html[data-theme="night-vision"] .planisphere-stage,
+html[data-theme="night-vision"] #planisphereCanvas,
+html[data-theme="night-vision"] .wheel-stage {
+  filter: url(#nightVisionFilter) brightness(0.54) contrast(1.08) !important;
+}
+html[data-theme="night-vision"] .btn-primary,
+html[data-theme="night-vision"] button[id="nowBtn"],
+html[data-theme="night-vision"] .quick-action-btn.is-active {
+  background: #5c0000 !important;
+  color: #ff2222 !important;
+  border-color: #aa0000 !important;
 }
